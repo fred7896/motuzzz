@@ -1,0 +1,50 @@
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index, CreateDateColumn } from 'typeorm';
+import { Game } from './Game.entity';
+import { User } from './User.entity';
+
+@Entity('game_participations')
+@Index('game_user_index', ['gameId', 'userId'])
+@Index('game_score_index', ['gameId', 'score'])
+export class GameParticipation {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'game_id' })
+  gameId: string;
+
+  @Column({ name: 'user_id' })
+  userId: string;
+
+  @Column({ default: 0 })
+  attempts: number;
+
+  @Column({ name: 'completion_time_seconds', type: 'int', nullable: true })
+  completionTimeSeconds: number | null;
+
+  @Column({ default: false })
+  found: boolean;
+
+  @Column({ default: 0 })
+  score: number;
+
+  @Column({ type: 'int', nullable: true })
+  rank: number | null;
+
+  @Column({ type: 'json' })
+  guesses: string[];
+
+  @CreateDateColumn({ name: 'joined_at' })
+  joinedAt: Date;
+
+  @Column({ name: 'finished_at', type: 'timestamp', nullable: true })
+  finishedAt: Date | null;
+
+  // Relations
+  @ManyToOne(() => Game, game => game.participations, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'game_id' })
+  game: Game;
+
+  @ManyToOne(() => User, user => user.participations, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user: User;
+}

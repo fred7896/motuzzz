@@ -1,0 +1,56 @@
+.modal-overlay {
+    .modal-overlay();
+}
+
+.modal-content {
+    .modal-content();
+    min-width: 300px;
+    max-width: 500px;
+    animation: slideUp @animation-duration-base ease-out;
+}
+
+.modal-header {
+    .flex-between();
+    padding-bottom: @spacing-md;
+    border-bottom: 1px solid @border-light;
+    margin-bottom: @spacing-md;
+
+    .dark-mode({
+    border-color: @border-dark;
+  });
+}
+
+.modal-title {
+    font-size: @font-size-lg;
+    font-weight: @font-weight-bold;
+    margin: 0;
+}
+
+.modal-close-button {
+    .flex-center();
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    font-size: @font-size-lg;
+    cursor: pointer;
+    border-radius: @radius-md;
+    color: @text-secondary;
+    transition: all @transition-fast;
+
+    &:hover {
+        background-color: @bg-secondary;
+        color: @text-primary;
+    }
+
+    .dark-mode({
+    &:hover {
+      background-color: @bg-dark-secondary;
+      color: @text-dark-primary;
+    }
+  });
+}
+
+.modal-body {
+    // Content styling
+}

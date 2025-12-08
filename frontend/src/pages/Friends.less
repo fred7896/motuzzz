@@ -1,0 +1,174 @@
+@import "../assets/styles/variables.less";
+@import "../assets/styles/mixins.less";
+
+.friends-page {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: @spacing-lg;
+
+    .mobile({
+    padding: @spacing-md;
+  });
+
+    &__header {
+        text-align: center;
+        margin-bottom: @spacing-xl;
+
+        h1 {
+            font-size: @font-size-2xl;
+            font-weight: @font-weight-bold;
+            color: @text-primary;
+            margin: 0 0 @spacing-sm;
+
+            .dark-mode({
+        color: @text-dark-primary;
+      });
+        }
+    }
+
+    &__subtitle {
+        font-size: @font-size-base;
+        color: @text-secondary;
+        margin: 0;
+
+        .dark-mode({
+      color: @text-dark-secondary;
+    });
+    }
+
+    &__tabs {
+        .flex-center();
+        gap: @spacing-sm;
+        margin-bottom: @spacing-xl;
+        padding: @spacing-xs;
+        background: @bg-secondary;
+        border-radius: @radius-lg;
+
+        .dark-mode({
+      background: @bg-dark-secondary;
+    });
+
+        .mobile({
+      flex-direction: column;
+      gap: @spacing-xs;
+    });
+    }
+
+    &__error {
+        .flex-center();
+        gap: @spacing-sm;
+        padding: @spacing-md;
+        background: rgba(@color-danger, 0.1);
+        border: 1px solid @color-danger;
+        border-radius: @radius-md;
+        margin-bottom: @spacing-lg;
+
+        svg {
+            width: 20px;
+            height: 20px;
+            color: @color-danger;
+            flex-shrink: 0;
+        }
+
+        span {
+            flex: 1;
+            color: @color-danger;
+            font-size: @font-size-sm;
+        }
+
+        button {
+            padding: @spacing-xs @spacing-sm;
+            background: transparent;
+            border: 1px solid @color-danger;
+            border-radius: @radius-sm;
+            color: @color-danger;
+            font-size: @font-size-xs;
+            cursor: pointer;
+            transition: all @transition-fast;
+
+            &:hover {
+                background: @color-danger;
+                color: white;
+            }
+        }
+    }
+
+    &__content {
+        background: @bg-primary;
+        border-radius: @radius-lg;
+        box-shadow: @shadow-md;
+        overflow: hidden;
+
+        .dark-mode({
+      background: @bg-dark-secondary;
+    });
+    }
+}
+
+.friends-tab {
+    .flex-center();
+    gap: @spacing-sm;
+    padding: @spacing-sm @spacing-lg;
+    background: transparent;
+    border: none;
+    border-radius: @radius-md;
+    color: @text-secondary;
+    font-size: @font-size-sm;
+    font-weight: @font-weight-medium;
+    cursor: pointer;
+    transition: all @transition-base;
+    white-space: nowrap;
+
+    .mobile({
+    width: 100%;
+    justify-content: center;
+  });
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    &:hover:not(&--active) {
+        color: @text-primary;
+        background: rgba(0, 0, 0, 0.05);
+
+        .dark-mode({
+      color: @text-dark-primary;
+      background: rgba(255, 255, 255, 0.05);
+    });
+    }
+
+    &--active {
+        background: @bg-primary;
+        color: @color-primary;
+        box-shadow: @shadow-sm;
+
+        .dark-mode({
+      background: @bg-dark-tertiary;
+      color: @color-primary;
+    });
+    }
+
+    &__count {
+        padding: 2px 8px;
+        background: @bg-tertiary;
+        border-radius: @radius-full;
+        font-size: @font-size-xs;
+        color: @text-secondary;
+
+        .dark-mode({
+      background: @bg-dark-tertiary;
+      color: @text-dark-secondary;
+    });
+    }
+
+    &__badge {
+        padding: 2px 8px;
+        background: @color-primary;
+        color: white;
+        border-radius: @radius-full;
+        font-size: @font-size-xs;
+        font-weight: @font-weight-bold;
+    }
+}

@@ -1,0 +1,354 @@
+// ===================================
+// WORDLE MULTIPLAYER - LESS MIXINS
+// ===================================
+
+// ===== RESPONSIVE BREAKPOINTS =====
+
+.mobile(@rules) {
+    @media screen and (max-width: @breakpoint-sm) {
+        @rules();
+    }
+}
+
+.tablet(@rules) {
+    @media screen and (min-width: @breakpoint-sm) and (max-width: @breakpoint-md) {
+        @rules();
+    }
+}
+
+.desktop(@rules) {
+    @media screen and (min-width: @breakpoint-md) {
+        @rules();
+    }
+}
+
+.large-desktop(@rules) {
+    @media screen and (min-width: @breakpoint-lg) {
+        @rules();
+    }
+}
+
+// Min-width queries
+.min-width(@width, @rules) {
+    @media screen and (min-width: @width) {
+        @rules();
+    }
+}
+
+// Max-width queries
+.max-width(@width, @rules) {
+    @media screen and (max-width: @width) {
+        @rules();
+    }
+}
+
+// ===== FLEXBOX HELPERS =====
+
+.flex-center() {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between() {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.flex-start() {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.flex-end() {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.flex-column() {
+    display: flex;
+    flex-direction: column;
+}
+
+.flex-column-center() {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+// ===== GRID HELPERS =====
+
+.grid-center() {
+    display: grid;
+    place-items: center;
+}
+
+// ===== TYPOGRAPHY =====
+
+.text-truncate() {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.text-clamp(@lines: 2) {
+    display: -webkit-box;
+    -webkit-line-clamp: @lines;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+// ===== TILE STYLES =====
+
+.tile-base() {
+    .flex-center();
+    width: @tile-size-desktop;
+    height: @tile-size-desktop;
+    font-size: @font-size-2xl;
+    font-weight: @font-weight-bold;
+    text-transform: uppercase;
+    border: 2px solid @tile-border-empty;
+    box-sizing: border-box;
+    user-select: none;
+
+    .mobile({
+    width: @tile-size-mobile;
+    height: @tile-size-mobile;
+    font-size: @font-size-xl;
+  });
+}
+
+.tile-state(@bg-color, @border-color: @bg-color) {
+    background-color: @bg-color;
+    border-color: @border-color;
+    color: @text-dark-primary;
+}
+
+// ===== KEYBOARD KEY STYLES =====
+
+.key-base() {
+    .flex-center();
+    height: @key-height;
+    min-width: @key-width-normal;
+    padding: 0 @spacing-sm;
+    font-size: @font-size-sm;
+    font-weight: @font-weight-bold;
+    text-transform: uppercase;
+    background-color: @key-bg;
+    color: @key-text;
+    border: none;
+    border-radius: @key-radius;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color @transition-fast;
+
+    &:hover {
+        opacity: 0.9;
+    }
+
+    &:active {
+        transform: scale(0.95);
+    }
+}
+
+// ===== BUTTON STYLES =====
+
+.button-base() {
+    .flex-center();
+    padding: @spacing-sm @spacing-md;
+    font-size: @font-size-base;
+    font-weight: @font-weight-semibold;
+    border-radius: @radius-md;
+    border: none;
+    cursor: pointer;
+    transition: all @transition-base;
+    text-decoration: none;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.button-primary() {
+    .button-base();
+    background-color: @color-primary;
+    color: @text-dark-primary;
+
+    &:hover:not(:disabled) {
+        background-color: @color-primary-hover;
+    }
+}
+
+.button-secondary() {
+    .button-base();
+    background-color: @color-secondary;
+    color: @text-dark-primary;
+
+    &:hover:not(:disabled) {
+        background-color: @color-secondary-hover;
+    }
+}
+
+.button-outline() {
+    .button-base();
+    background-color: transparent;
+    border: 2px solid @border-light;
+    color: @text-primary;
+
+    &:hover:not(:disabled) {
+        background-color: @bg-secondary;
+    }
+}
+
+// ===== INPUT STYLES =====
+
+.input-base() {
+    width: 100%;
+    padding: @spacing-sm @spacing-md;
+    font-size: @font-size-base;
+    font-family: @font-family-primary;
+    border: 2px solid @border-light;
+    border-radius: @radius-md;
+    outline: none;
+    transition: border-color @transition-fast;
+
+    &:focus {
+        border-color: @color-primary;
+    }
+
+    &::placeholder {
+        color: @text-muted;
+    }
+}
+
+// ===== ANIMATIONS =====
+
+.animation-pop() {
+    animation: pop @animation-duration-fast ease-in-out;
+}
+
+.animation-shake() {
+    animation: shake @animation-duration-base ease-in-out;
+}
+
+.animation-flip() {
+    animation: flip @animation-duration-slow ease-in-out;
+}
+
+.animation-bounce() {
+    animation: bounce @animation-duration-base ease-in-out;
+}
+
+.animation-fade-in() {
+    animation: fadeIn @animation-duration-base ease-in-out;
+}
+
+.animation-slide-up() {
+    animation: slideUp @animation-duration-base ease-out;
+}
+
+// ===== CARD STYLES =====
+
+.card-base() {
+    background-color: @bg-primary;
+    border-radius: @radius-lg;
+    box-shadow: @shadow-md;
+    padding: @spacing-lg;
+}
+
+// ===== MODAL STYLES =====
+
+.modal-overlay() {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    .flex-center();
+    z-index: @z-index-modal-backdrop;
+}
+
+.modal-content() {
+    .card-base();
+    max-width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    z-index: @z-index-modal;
+}
+
+// ===== SCROLLBAR =====
+
+.custom-scrollbar() {
+    &::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: @bg-secondary;
+        border-radius: @radius-full;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: @border-medium;
+        border-radius: @radius-full;
+
+        &:hover {
+            background: @text-secondary;
+        }
+    }
+}
+
+// ===== TRANSITIONS =====
+
+.transition-all() {
+    transition: all @transition-base;
+}
+
+.transition-colors() {
+    transition: color @transition-base, background-color @transition-base,
+        border-color @transition-base;
+}
+
+.transition-transform() {
+    transition: transform @transition-base;
+}
+
+// ===== VISUAL FEEDBACK =====
+
+.focus-ring() {
+    &:focus-visible {
+        outline: 2px solid @color-primary;
+        outline-offset: 2px;
+    }
+}
+
+// ===== DARK MODE =====
+
+.dark-mode(@rules) {
+    [data-theme="dark"] & {
+        @rules();
+    }
+}
+
+// ===== ABSOLUTE POSITIONING =====
+
+.absolute-fill() {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.absolute-center() {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}

@@ -1,0 +1,163 @@
+// Main Layout
+.main-layout {
+    min-height: 100vh;
+    .flex-column();
+}
+
+.main-content {
+    flex: 1;
+    .flex-column();
+}
+
+// Header
+.header {
+    .flex-between();
+    height: @header-height;
+    padding: 0 @spacing-md;
+    border-bottom: 1px solid @border-light;
+    background-color: @bg-primary;
+
+    .dark-mode({
+    background-color: @bg-dark-primary;
+    border-color: @border-dark;
+  });
+}
+
+.header-left,
+.header-right {
+    .flex-center();
+    gap: @spacing-sm;
+}
+
+.header-center {
+    .flex-center();
+}
+
+.header-logo {
+    font-size: @font-size-xl;
+    font-weight: @font-weight-bold;
+    text-decoration: none;
+    color: @text-primary;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+
+    .dark-mode({
+    color: @text-dark-primary;
+  });
+}
+
+.header-nav {
+    .flex-center();
+    gap: @spacing-lg;
+
+    .nav-link {
+        font-size: @font-size-sm;
+        font-weight: @font-weight-medium;
+        color: @text-secondary;
+        text-decoration: none;
+        transition: color @transition-fast;
+
+        &:hover {
+            color: @text-primary;
+        }
+
+        &.active {
+            color: @color-primary;
+        }
+
+        .dark-mode({
+      color: @text-dark-secondary;
+      
+      &:hover {
+        color: @text-dark-primary;
+      }
+    });
+    }
+
+    .mobile({
+    display: none;
+  });
+}
+
+.header-icon-button {
+    .flex-center();
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: none;
+    font-size: @font-size-lg;
+    cursor: pointer;
+    border-radius: @radius-md;
+    transition: background-color @transition-fast;
+
+    &:hover {
+        background-color: @bg-secondary;
+    }
+
+    .dark-mode({
+    &:hover {
+      background-color: @bg-dark-secondary;
+    }
+  });
+}
+
+.header-user {
+    .flex-center();
+    gap: @spacing-sm;
+}
+
+.user-avatar-link {
+    text-decoration: none;
+}
+
+.user-avatar {
+    .flex-center();
+    width: 32px;
+    height: 32px;
+    background-color: @color-primary;
+    color: @text-dark-primary;
+    border-radius: @radius-full;
+    font-size: @font-size-sm;
+    font-weight: @font-weight-bold;
+}
+
+.logout-button {
+    .button-outline();
+    padding: @spacing-xs @spacing-sm;
+    font-size: @font-size-sm;
+
+    .mobile({
+    display: none;
+  });
+}
+
+.header-auth {
+    .flex-center();
+    gap: @spacing-sm;
+
+    .auth-link {
+        padding: @spacing-xs @spacing-sm;
+        font-size: @font-size-sm;
+        font-weight: @font-weight-medium;
+        text-decoration: none;
+        border-radius: @radius-md;
+        transition: all @transition-fast;
+
+        &.login {
+            color: @text-primary;
+
+            &:hover {
+                color: @color-primary;
+            }
+        }
+
+        &.register {
+            background-color: @color-primary;
+            color: @text-dark-primary;
+
+            &:hover {
+                background-color: @color-primary-hover;
+            }
+        }
+    }
+}

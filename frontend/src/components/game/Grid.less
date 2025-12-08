@@ -1,0 +1,140 @@
+@import "../../assets/styles/variables.less";
+@import "../../assets/styles/mixins.less";
+
+// ===== GRID COMPONENT =====
+
+.grid {
+    display: grid;
+    grid-template-rows: repeat(@grid-rows, 1fr);
+    gap: @tile-gap;
+    padding: @spacing-sm;
+    max-width: @game-board-max-width;
+    margin: 0 auto;
+
+    .mobile({
+    padding: @spacing-xs;
+    gap: 4px;
+  });
+}
+
+.grid__row {
+    display: grid;
+    grid-template-columns: repeat(@grid-columns, 1fr);
+    gap: @tile-gap;
+    justify-content: center;
+
+    .mobile({
+    gap: 4px;
+  });
+
+    // Current row styling
+    &--current {
+        .tile {
+            // Slight emphasis on current row
+        }
+    }
+
+    // Submitted row styling
+    &--submitted {
+        .tile {
+            // Submitted tiles should not animate on hover
+        }
+    }
+
+    // Empty row styling
+    &--empty {
+        .tile {
+            opacity: 0.7;
+        }
+    }
+}
+
+// ===== SHAKE ANIMATION FOR INVALID WORDS =====
+
+.grid__row--shake {
+    animation: rowShake @animation-duration-base ease-in-out;
+}
+
+@keyframes rowShake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-5px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(5px);
+    }
+}
+
+// ===== WIN ANIMATION =====
+
+.grid__row--win {
+    .tile {
+        animation: winBounce 0.5s ease-in-out forwards;
+
+        &:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+        &:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        &:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+        &:nth-child(4) {
+            animation-delay: 0.4s;
+        }
+        &:nth-child(5) {
+            animation-delay: 0.5s;
+        }
+    }
+}
+
+@keyframes winBounce {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    25% {
+        transform: translateY(-20px);
+    }
+    50% {
+        transform: translateY(0);
+    }
+    75% {
+        transform: translateY(-10px);
+    }
+}
+
+// ===== RESPONSIVE GRID SIZING =====
+
+.tablet({
+  .grid {
+    max-width: 320px;
+    gap: @tile-gap;
+  }
+});
+
+.mobile({
+  .grid {
+    max-width: 280px;
+    padding: @spacing-xs;
+  }
+});
+
+// ===== DARK MODE =====
+
+.dark-mode({
+  .grid {
+    // Dark mode specific styling if needed
+  }
+});

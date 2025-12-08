@@ -1,0 +1,44 @@
+.game-page {
+    .flex-column-center();
+    min-height: calc(100vh - @header-height);
+    padding: @spacing-md;
+    gap: @spacing-lg;
+
+    &.game-loading,
+    &.game-error {
+        justify-content: center;
+    }
+}
+
+.game-header {
+    .flex-center();
+    gap: @spacing-md;
+}
+
+.game-mode-badge {
+    padding: @spacing-xs @spacing-sm;
+    background-color: @color-primary;
+    color: @text-dark-primary;
+    border-radius: @radius-md;
+    font-size: @font-size-sm;
+    font-weight: @font-weight-semibold;
+    text-transform: uppercase;
+}
+
+.game-id {
+    font-size: @font-size-sm;
+    color: @text-secondary;
+}
+
+.game-board {
+    .flex-center();
+    flex: 1;
+    width: 100%;
+    max-width: @game-board-max-width;
+}
+
+.game-keyboard {
+    width: 100%;
+    max-width: @keyboard-max-width;
+    margin-top: auto;
+}

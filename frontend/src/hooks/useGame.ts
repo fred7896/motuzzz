@@ -1,0 +1,305 @@
+import { useEffect, useCallback } from 'react';
+import { useGameStore } from '@/store/gameStore';
+import { useUIStore } from '@/store/uiStore';
+import { useSocket, useSocketEvent } from './useSocket';
+import { SocketEvents } from '@/services/socket';
+import { practiceService } from '@/services/practice.service';
+import { dailyService } from '@/services/daily.service';
+import {
+  GameMode,
+  GameStatePayload,
+  GuessResultPayload,
+  PlayerProgressPayload,
+  LetterResult,
+} from '@/types';
+
+// Keyboard key mappings
+const VALID_KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const ENTER_KEY = 'ENTER';
+const BACKSPACE_KEY = 'BACKSPACE';
+
+/**
+ * Custom hook for game logic and interactions
+ * Updated to support async daily mode verification
+ */
+export const useGame = (gameId?: string) => {
+  const { addToast } = useUIStore();
+  const { joinGame, leaveGame, submitGuess } = useSocket();
+  
+  const {
+    currentGame,
+    mode,
+    targetWord,
+    grid,
+    keyboard,
+    currentGuess,
+    attempts,
+    isGameOver,
+    isWinner,
+    isRevealing,
+    isLoading,
+    error,
+    initGame,
+    setGame,
+    resetGame,
+    endGame,
+    addLetter,
+    removeLetter,
+    submitGuess: storeSubmitGuess,
+    processGuessResult,
+    setLoading,
+    setError,
+    clearError,
+  } = useGameStore();
+
+  // Join game on mount
+  useEffect(() => {
+    if (gameId) {
+      joinGame(gameId);
+    }
+
+    return () => {
+      if (gameId) {
+        leaveGame(gameId);
+      }
+    };
+  }, [gameId, joinGame, leaveGame]);
+
+  // Listen for game state updates
+  useSocketEvent<GameStatePayload>(
+    SocketEvents.GAME_STATE,
+    (payload) => {
+      setGame(payload.game);
+    },
+    [setGame]
+  );
+
+  // Listen for guess results
+  useSocketEvent<GuessResultPayload>(
+    SocketEvents.GUESS_RESULT,
+    (payload) => {
+      if (payload.attempt?.result) {
+        processGuessResult(payload.attempt.result);
+        
+        // Check if game ended
+        if (payload.gameStatus === 'completed') {
+          const won = payload.attempt.result.every((r) => r.state === 'correct');
+          endGame(won);
+          
+          if (won) {
+            addToast('Congratulations! You won!', 'success');
+          } else {
+            addToast('Game over! Better luck next time.', 'error');
+          }
+        }
+      }
+    },
+    [processGuessResult, endGame, addToast]
+  );
+
+  // Listen for player progress (multiplayer)
+  useSocketEvent<PlayerProgressPayload>(
+    SocketEvents.PLAYER_PROGRESS,
+    (payload) => {
+      // Could update UI to show other players' progress
+      console.log('[Game] Player progress:', payload);
+    },
+    []
+  );
+
+  /**
+   * Handle guess submission
+   */
+  const handleSubmit = useCallback(async () => {
+    if (isGameOver || isRevealing) return;
+
+    // Get word length from store
+    const { wordLength } = useGameStore.getState();
+
+    // Validate guess length
+    if (currentGuess.length !== wordLength) {
+      addToast(`Le mot doit faire ${wordLength} lettres`, 'warning');
+      return;
+    }
+
+    // Practice mode: validate BEFORE submitting to store
+    if (mode === 'practice' && targetWord) {
+      // Check if word is valid
+      if (!practiceService.isValidWord(currentGuess)) {
+        addToast('Mot invalide', 'error');
+        return;
+      }
+
+      // Submit to store (marks row as submitted)
+      const attempt = storeSubmitGuess();
+      if (!attempt) return;
+
+      // Calculate result locally
+      const result = practiceService.compareGuess(attempt.word, targetWord);
+
+      // Convert to LetterResult format expected by processGuessResult
+      const letterResults: LetterResult[] = result.statuses.map((state, index) => ({
+        letter: attempt.word[index],
+        state,
+        position: index,
+      }));
+
+      // Process the result (updates grid and keyboard)
+      processGuessResult(letterResults);
+
+      // Show feedback
+      if (result.isCorrect) {
+        addToast('Félicitations !', 'success');
+      } else if (grid.currentRow >= 5) {
+        // Last attempt used (currentRow will be 6 after processing)
+        addToast(`Le mot était : ${targetWord}`, 'info');
+      }
+    } else if (mode === 'daily') {
+      // Daily mode: verify with backend
+      const attempt = storeSubmitGuess();
+      if (!attempt) return;
+
+      try {
+        // Call backend to verify the guess
+        const result = await dailyService.verifyGuess(attempt.word);
+
+        if (result) {
+          // Process the result (updates grid and keyboard)
+          processGuessResult(result.result);
+
+          // Show feedback
+          if (result.isCorrect) {
+            addToast('Félicitations !', 'success');
+          } else if (grid.currentRow >= 5) {
+            addToast('Dommage ! Revenez demain pour un nouveau mot.', 'info');
+          }
+        } else {
+          addToast('Erreur lors de la vérification', 'error');
+        }
+      } catch (error) {
+        console.error('[useGame] Error verifying daily guess:', error);
+        addToast('Erreur lors de la vérification', 'error');
+      }
+    } else {
+      // Multiplayer mode: submit to store then send to server
+      const attempt = storeSubmitGuess();
+      if (!attempt) return;
+
+      if (gameId) {
+        submitGuess(gameId, attempt.word);
+      }
+    }
+  }, [isGameOver, isRevealing, currentGuess, mode, targetWord, grid.currentRow, storeSubmitGuess, submitGuess, gameId, processGuessResult, addToast]);
+
+  /**
+   * Handle keyboard input
+   */
+  const handleKeyPress = useCallback(
+    (key: string) => {
+      if (isGameOver || isRevealing) return;
+
+      const upperKey = key.toUpperCase();
+
+      if (upperKey === ENTER_KEY) {
+        handleSubmit();
+      } else if (upperKey === BACKSPACE_KEY || upperKey === 'DELETE') {
+        removeLetter();
+      } else if (VALID_KEYS.includes(upperKey) && upperKey.length === 1) {
+        addLetter(upperKey);
+      }
+    },
+    [isGameOver, isRevealing, addLetter, removeLetter, handleSubmit]
+  );
+
+  /**
+   * Start a new game
+   */
+  const startGame = useCallback(
+    (mode: GameMode, newGameId?: string, wordLength?: number) => {
+      resetGame();
+      initGame(mode, newGameId, wordLength);
+
+      if (newGameId) {
+        joinGame(newGameId);
+      }
+    },
+    [resetGame, initGame, joinGame]
+  );
+
+  /**
+   * Handle physical keyboard events
+   */
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Ignore if typing in an input field
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      // Prevent default for game keys
+      if (
+        VALID_KEYS.includes(event.key.toUpperCase()) ||
+        event.key === 'Enter' ||
+        event.key === 'Backspace'
+      ) {
+        event.preventDefault();
+        handleKeyPress(event.key);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleKeyPress]);
+
+  return {
+    // Game state
+    currentGame,
+    grid,
+    keyboard,
+    currentGuess,
+    attempts,
+    isGameOver,
+    isWinner,
+    isRevealing,
+    isLoading,
+    error,
+    
+    // Actions
+    handleKeyPress,
+    handleSubmit,
+    startGame,
+    resetGame,
+    addLetter,
+    removeLetter,
+    
+    // Utils
+    clearError,
+  };
+};
+
+/**
+ * Hook for virtual keyboard
+ */
+export const useVirtualKeyboard = () => {
+  const { handleKeyPress } = useGame();
+  const { keyboard } = useGameStore();
+
+  const onKeyClick = useCallback(
+    (key: string) => {
+      handleKeyPress(key);
+    },
+    [handleKeyPress]
+  );
+
+  return {
+    keyboard,
+    onKeyClick,
+  };
+};
+
+export default useGame;

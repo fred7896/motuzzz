@@ -1,0 +1,490 @@
+// ===================================
+// WORDLE MULTIPLAYER - GLOBAL STYLES
+// ===================================
+
+@import "./variables.less";
+@import "./mixins.less";
+
+// ===== CSS RESET =====
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: @font-family-primary;
+    font-size: @font-size-base;
+    line-height: @line-height-normal;
+    color: @text-primary;
+    background-color: @bg-primary;
+    min-height: 100vh;
+    overflow-x: hidden;
+
+    // Dark mode
+    .dark-mode({
+    color: @text-dark-primary;
+    background-color: @bg-dark-primary;
+  });
+}
+
+#root {
+    min-height: 100vh;
+    .flex-column();
+}
+
+// ===== TYPOGRAPHY =====
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-weight: @font-weight-bold;
+    line-height: @line-height-tight;
+    margin-bottom: @spacing-sm;
+}
+
+h1 {
+    font-size: @font-size-3xl;
+}
+
+h2 {
+    font-size: @font-size-2xl;
+}
+
+h3 {
+    font-size: @font-size-xl;
+}
+
+h4 {
+    font-size: @font-size-lg;
+}
+
+h5 {
+    font-size: @font-size-md;
+}
+
+h6 {
+    font-size: @font-size-base;
+}
+
+p {
+    margin-bottom: @spacing-md;
+}
+
+a {
+    color: @color-primary;
+    text-decoration: none;
+    transition: color @transition-fast;
+
+    &:hover {
+        color: @color-primary-hover;
+    }
+}
+
+ul,
+ol {
+    list-style: none;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+button {
+    font-family: @font-family-primary;
+    cursor: pointer;
+}
+
+input,
+textarea,
+select {
+    font-family: @font-family-primary;
+}
+
+// ===== UTILITY CLASSES =====
+
+// Text alignment
+.text-center {
+    text-align: center;
+}
+.text-left {
+    text-align: left;
+}
+.text-right {
+    text-align: right;
+}
+
+// Font weights
+.font-normal {
+    font-weight: @font-weight-normal;
+}
+.font-medium {
+    font-weight: @font-weight-medium;
+}
+.font-semibold {
+    font-weight: @font-weight-semibold;
+}
+.font-bold {
+    font-weight: @font-weight-bold;
+}
+
+// Display
+.hidden {
+    display: none !important;
+}
+.block {
+    display: block;
+}
+.inline-block {
+    display: inline-block;
+}
+.flex {
+    display: flex;
+}
+.grid {
+    display: grid;
+}
+
+// Flex utilities
+.items-center {
+    align-items: center;
+}
+.justify-center {
+    justify-content: center;
+}
+.justify-between {
+    justify-content: space-between;
+}
+.flex-1 {
+    flex: 1;
+}
+.flex-wrap {
+    flex-wrap: wrap;
+}
+.gap-sm {
+    gap: @spacing-sm;
+}
+.gap-md {
+    gap: @spacing-md;
+}
+.gap-lg {
+    gap: @spacing-lg;
+}
+
+// Spacing utilities
+.m-0 {
+    margin: 0;
+}
+.mt-sm {
+    margin-top: @spacing-sm;
+}
+.mt-md {
+    margin-top: @spacing-md;
+}
+.mt-lg {
+    margin-top: @spacing-lg;
+}
+.mb-sm {
+    margin-bottom: @spacing-sm;
+}
+.mb-md {
+    margin-bottom: @spacing-md;
+}
+.mb-lg {
+    margin-bottom: @spacing-lg;
+}
+.mx-auto {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.p-0 {
+    padding: 0;
+}
+.p-sm {
+    padding: @spacing-sm;
+}
+.p-md {
+    padding: @spacing-md;
+}
+.p-lg {
+    padding: @spacing-lg;
+}
+
+// Width utilities
+.w-full {
+    width: 100%;
+}
+.max-w-container {
+    max-width: @container-max-width;
+}
+
+// ===== KEYFRAME ANIMATIONS =====
+
+@keyframes pop {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-5px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(5px);
+    }
+}
+
+@keyframes flip {
+    0% {
+        transform: rotateX(0deg);
+    }
+    50% {
+        transform: rotateX(-90deg);
+    }
+    100% {
+        transform: rotateX(0deg);
+    }
+}
+
+@keyframes bounce {
+    0%,
+    20% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-30px);
+    }
+    50% {
+        transform: translateY(5px);
+    }
+    60% {
+        transform: translateY(-15px);
+    }
+    80% {
+        transform: translateY(2px);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// Win animation for tiles
+@keyframes winDance {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    25% {
+        transform: translateY(-20px);
+    }
+    50% {
+        transform: translateY(0);
+    }
+    75% {
+        transform: translateY(-10px);
+    }
+}
+
+// ===== PAGE LOADER =====
+
+.page-loader {
+    .flex-column-center();
+    min-height: 100vh;
+    gap: @spacing-md;
+
+    .loader-spinner {
+        width: 48px;
+        height: 48px;
+        border: 4px solid @border-light;
+        border-top-color: @color-primary;
+        border-radius: @radius-full;
+        animation: spin 1s linear infinite;
+    }
+
+    p {
+        color: @text-secondary;
+        font-size: @font-size-sm;
+    }
+}
+
+// ===== TOAST NOTIFICATIONS =====
+
+.toast-container {
+    position: fixed;
+    top: @header-height + @spacing-md;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: @z-index-toast;
+    display: flex;
+    flex-direction: column;
+    gap: @spacing-sm;
+}
+
+.toast {
+    background-color: @text-primary;
+    color: @bg-primary;
+    padding: @spacing-sm @spacing-md;
+    border-radius: @radius-md;
+    font-size: @font-size-sm;
+    font-weight: @font-weight-semibold;
+    animation: slideDown @animation-duration-base ease-out;
+
+    &.toast-error {
+        background-color: @color-danger;
+    }
+
+    &.toast-success {
+        background-color: @color-success;
+    }
+
+    &.toast-warning {
+        background-color: @color-warning;
+        color: @text-primary;
+    }
+}
+
+// ===== SCROLLBAR =====
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: @border-medium;
+    border-radius: @radius-full;
+
+    &:hover {
+        background: @text-secondary;
+    }
+}
+
+// Firefox
+* {
+    scrollbar-width: thin;
+    scrollbar-color: @border-medium transparent;
+}
+
+// ===== SELECTION =====
+
+::selection {
+    background-color: @color-primary;
+    color: @text-dark-primary;
+}
+
+// ===== FOCUS STYLES =====
+
+:focus-visible {
+    outline: 2px solid @color-primary;
+    outline-offset: 2px;
+}
+
+// ===== RESPONSIVE CONTAINER =====
+
+.container {
+    width: 100%;
+    max-width: @container-max-width;
+    margin: 0 auto;
+    padding: 0 @spacing-md;
+}
+
+// ===== SCREEN READER ONLY =====
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

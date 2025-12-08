@@ -1,0 +1,254 @@
+@import "../../assets/styles/variables.less";
+@import "../../assets/styles/mixins.less";
+
+// ===== TILE COMPONENT =====
+
+.tile {
+    position: relative;
+    width: @tile-size-desktop;
+    height: @tile-size-desktop;
+    perspective: 1000px;
+    transform-style: preserve-3d;
+
+    .mobile({
+    width: @tile-size-mobile;
+    height: @tile-size-mobile;
+  });
+
+    // Front and back faces
+    &__front,
+    &__back {
+        .flex-center();
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        font-size: @font-size-2xl;
+        font-weight: @font-weight-bold;
+        text-transform: uppercase;
+        backface-visibility: hidden;
+        border: 2px solid @tile-border-empty;
+        box-sizing: border-box;
+        user-select: none;
+        transition: border-color @transition-fast;
+
+        .mobile({
+      font-size: @font-size-xl;
+    });
+    }
+
+    &__front {
+        background-color: @tile-bg-empty;
+        color: @text-primary;
+        z-index: 2;
+
+        .dark-mode({
+      background-color: @tile-bg-dark-empty;
+      color: @text-dark-primary;
+      border-color: @border-dark;
+    });
+    }
+
+    &__back {
+        background-color: @tile-bg-empty;
+        color: @text-dark-primary;
+        transform: rotateX(180deg);
+
+        .dark-mode({
+      background-color: @tile-bg-dark-empty;
+    });
+    }
+
+    // ===== STATUS VARIANTS =====
+
+    &--empty {
+        .tile__front {
+            border-color: @tile-border-empty;
+
+            .dark-mode({
+        border-color: @border-dark;
+      });
+        }
+    }
+
+    &--current {
+        .tile__front {
+            border-color: @tile-border-filled;
+
+            .dark-mode({
+        border-color: @border-medium;
+      });
+        }
+    }
+
+    &--correct {
+        .tile__front,
+        .tile__back {
+            background-color: @color-correct;
+            border-color: @color-correct;
+            color: @text-dark-primary;
+
+            .dark-mode({
+        background-color: @color-correct-dark;
+        border-color: @color-correct-dark;
+      });
+        }
+    }
+
+    &--present {
+        .tile__front,
+        .tile__back {
+            background-color: @color-present;
+            border-color: @color-present;
+            color: @text-dark-primary;
+
+            .dark-mode({
+        background-color: @color-present-dark;
+        border-color: @color-present-dark;
+      });
+        }
+    }
+
+    &--absent {
+        .tile__front,
+        .tile__back {
+            background-color: @color-absent;
+            border-color: @color-absent;
+            color: @text-dark-primary;
+
+            .dark-mode({
+        background-color: @color-absent-dark;
+        border-color: @color-absent-dark;
+      });
+        }
+    }
+
+    // ===== ANIMATIONS =====
+
+    // Pop animation when typing
+    &--pop {
+        animation: tilePop @animation-duration-fast ease-in-out;
+    }
+
+    // 3D Flip reveal animation
+    &--revealing {
+        animation: tileFlip3D @animation-duration-slow ease-in-out forwards;
+
+        .tile__front {
+            animation: tileFrontFlip @animation-duration-slow ease-in-out
+                forwards;
+        }
+
+        .tile__back {
+            animation: tileBackFlip @animation-duration-slow ease-in-out
+                forwards;
+        }
+    }
+}
+
+// ===== KEYFRAME ANIMATIONS =====
+
+// Pop animation for typing letters
+@keyframes tilePop {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+// 3D Flip animation - container
+@keyframes tileFlip3D {
+    0% {
+        transform: rotateX(0deg);
+    }
+    100% {
+        transform: rotateX(0deg);
+    }
+}
+
+// 3D Flip animation - front face
+@keyframes tileFrontFlip {
+    0% {
+        transform: rotateX(0deg);
+    }
+    50% {
+        transform: rotateX(-90deg);
+    }
+    51% {
+        transform: rotateX(-90deg);
+        opacity: 0;
+    }
+    100% {
+        transform: rotateX(-180deg);
+        opacity: 0;
+    }
+}
+
+// 3D Flip animation - back face
+@keyframes tileBackFlip {
+    0% {
+        transform: rotateX(180deg);
+    }
+    49% {
+        transform: rotateX(180deg);
+        opacity: 0;
+    }
+    50% {
+        transform: rotateX(90deg);
+        opacity: 1;
+    }
+    100% {
+        transform: rotateX(0deg);
+        opacity: 1;
+    }
+}
+
+// Win dance animation
+@keyframes winDance {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    25% {
+        transform: translateY(-20px);
+    }
+    50% {
+        transform: translateY(0);
+    }
+    75% {
+        transform: translateY(-10px);
+    }
+}
+
+// Shake animation for invalid words
+@keyframes tileShake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-5px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(5px);
+    }
+}
+
+.tile--shake {
+    animation: tileShake @animation-duration-base ease-in-out;
+}
+
+.tile--win {
+    animation: winDance 1s ease-in-out forwards;
+}

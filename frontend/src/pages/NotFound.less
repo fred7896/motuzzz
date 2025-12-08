@@ -1,0 +1,33 @@
+.not-found-page {
+    .flex-center();
+    min-height: calc(100vh - @header-height);
+    padding: @spacing-lg;
+}
+
+.not-found-content {
+    .flex-column-center();
+    text-align: center;
+}
+
+.not-found-code {
+    font-size: 8rem;
+    font-weight: @font-weight-bold;
+    color: @color-primary;
+    line-height: 1;
+    margin: 0;
+}
+
+.not-found-title {
+    font-size: @font-size-2xl;
+    margin-bottom: @spacing-sm;
+}
+
+.not-found-message {
+    color: @text-secondary;
+    margin-bottom: @spacing-lg;
+}
+
+.not-found-link {
+    .button-primary();
+    text-decoration: none;
+}

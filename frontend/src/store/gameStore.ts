@@ -1,0 +1,416 @@
+import { create } from 'zustand';
+import {
+  Game,
+  GameMode,
+  GameStatus,
+  GridState,
+  KeyboardState,
+  Tile,
+  TileRow,
+  TileState,
+  KeyState,
+  Attempt,
+  LetterResult,
+} from '@/types';
+import { practiceService } from '@/services/practice.service';
+
+// Game configuration
+const DEFAULT_WORD_LENGTH = 5;
+const MAX_ATTEMPTS = 6;
+
+// Game state interface
+interface GameState {
+  // Current game
+  currentGame: Game | null;
+  gameId: string | null;
+  mode: GameMode | null;
+  status: GameStatus;
+
+  // Word configuration
+  wordLength: number;
+
+  // Grid state
+  grid: GridState;
+  
+  // Keyboard state
+  keyboard: KeyboardState;
+  
+  // Word & guessing
+  targetWord: string | null;
+  currentGuess: string;
+  attempts: Attempt[];
+  
+  // Game progress
+  isGameOver: boolean;
+  isWinner: boolean;
+  
+  // Loading & errors
+  isLoading: boolean;
+  error: string | null;
+  
+  // Animation states
+  isRevealing: boolean;
+  revealingRow: number | null;
+}
+
+// Game actions interface
+interface GameActions {
+  // Game management
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number) => void;
+  setGame: (game: Game) => void;
+  resetGame: () => void;
+  endGame: (won: boolean) => void;
+  
+  // Guessing
+  addLetter: (letter: string) => void;
+  removeLetter: () => void;
+  submitGuess: () => Attempt | null;
+  processGuessResult: (result: LetterResult[]) => void;
+  
+  // Grid & keyboard
+  updateGrid: (grid: GridState) => void;
+  updateKeyboard: (letter: string, state: KeyState) => void;
+  
+  // Animation
+  setRevealing: (revealing: boolean, row?: number) => void;
+  
+  // Loading & errors
+  setLoading: (loading: boolean) => void;
+  setError: (error: string | null) => void;
+  clearError: () => void;
+}
+
+// Combined store type
+type GameStore = GameState & GameActions;
+
+// Create empty grid with dynamic word length
+const createEmptyGrid = (wordLength: number = DEFAULT_WORD_LENGTH): GridState => ({
+  rows: Array(MAX_ATTEMPTS)
+    .fill(null)
+    .map(() => ({
+      tiles: Array(wordLength)
+        .fill(null)
+        .map(() => ({
+          letter: '',
+          state: 'empty' as TileState,
+          isAnimating: false,
+        })),
+      submitted: false,
+    })),
+  currentRow: 0,
+  currentTile: 0,
+});
+
+// Create empty keyboard
+const createEmptyKeyboard = (): KeyboardState => {
+  const keys: Record<string, KeyState> = {};
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((key) => {
+    keys[key] = 'unused';
+  });
+  return { keys };
+};
+
+// Initial state
+const initialState: GameState = {
+  currentGame: null,
+  gameId: null,
+  mode: null,
+  status: 'waiting',
+  wordLength: DEFAULT_WORD_LENGTH,
+  grid: createEmptyGrid(),
+  keyboard: createEmptyKeyboard(),
+  targetWord: null,
+  currentGuess: '',
+  attempts: [],
+  isGameOver: false,
+  isWinner: false,
+  isLoading: false,
+  error: null,
+  isRevealing: false,
+  revealingRow: null,
+};
+
+// Create game store
+export const useGameStore = create<GameStore>()((set, get) => ({
+  ...initialState,
+
+  /**
+   * Initialize a new game
+   */
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number) => {
+    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength);
+    // Generate target word for practice mode
+    // For daily mode, word will be set later after fetching from backend
+    const targetWord = mode === 'practice' ? practiceService.generateRandomWord(wordLength) : null;
+    const finalWordLength = wordLength || targetWord?.length || DEFAULT_WORD_LENGTH;
+    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength);
+
+    set({
+      ...initialState,
+      mode,
+      gameId: gameId || null,
+      targetWord,
+      wordLength: finalWordLength,
+      status: (mode === 'practice' || mode === 'daily') ? 'in_progress' : 'waiting',
+      grid: createEmptyGrid(finalWordLength),
+      keyboard: createEmptyKeyboard(),
+    });
+  },
+
+  /**
+   * Set game data from server
+   */
+  setGame: (game: Game) => {
+    set({
+      currentGame: game,
+      gameId: game.id,
+      mode: game.mode,
+      status: game.status,
+    });
+  },
+
+  /**
+   * Reset game to initial state
+   */
+  resetGame: () => {
+    set({
+      ...initialState,
+      grid: createEmptyGrid(),
+      keyboard: createEmptyKeyboard(),
+    });
+  },
+
+  /**
+   * End the game
+   */
+  endGame: (won: boolean) => {
+    set({
+      isGameOver: true,
+      isWinner: won,
+      status: 'completed',
+    });
+  },
+
+  /**
+   * Add a letter to current guess
+   */
+  addLetter: (letter: string) => {
+    const { grid, currentGuess, isGameOver, isRevealing, wordLength } = get();
+
+    if (isGameOver || isRevealing) return;
+    if (currentGuess.length >= wordLength) return;
+    
+    const newGuess = currentGuess + letter.toUpperCase();
+    const { currentRow, currentTile } = grid;
+    
+    // Update grid
+    const newGrid = { ...grid };
+    newGrid.rows = [...grid.rows];
+    newGrid.rows[currentRow] = {
+      ...grid.rows[currentRow],
+      tiles: grid.rows[currentRow].tiles.map((tile, i) =>
+        i === currentTile
+          ? { ...tile, letter: letter.toUpperCase(), state: 'filled' as TileState }
+          : tile
+      ),
+    };
+    newGrid.currentTile = currentTile + 1;
+    
+    set({
+      currentGuess: newGuess,
+      grid: newGrid,
+    });
+  },
+
+  /**
+   * Remove last letter from current guess
+   */
+  removeLetter: () => {
+    const { grid, currentGuess, isGameOver, isRevealing } = get();
+    
+    if (isGameOver || isRevealing) return;
+    if (currentGuess.length === 0) return;
+    
+    const newGuess = currentGuess.slice(0, -1);
+    const { currentRow, currentTile } = grid;
+    
+    // Update grid
+    const newGrid = { ...grid };
+    newGrid.rows = [...grid.rows];
+    newGrid.rows[currentRow] = {
+      ...grid.rows[currentRow],
+      tiles: grid.rows[currentRow].tiles.map((tile, i) =>
+        i === currentTile - 1
+          ? { ...tile, letter: '', state: 'empty' as TileState }
+          : tile
+      ),
+    };
+    newGrid.currentTile = currentTile - 1;
+    
+    set({
+      currentGuess: newGuess,
+      grid: newGrid,
+    });
+  },
+
+  /**
+   * Submit current guess
+   */
+  submitGuess: (): Attempt | null => {
+    const { grid, currentGuess, attempts, isGameOver, isRevealing, wordLength } = get();
+
+    if (isGameOver || isRevealing) return null;
+    if (currentGuess.length !== wordLength) return null;
+    
+    // Create attempt object (result will be filled by server)
+    const attempt: Attempt = {
+      word: currentGuess,
+      result: [],
+      timestamp: new Date().toISOString(),
+    };
+    
+    // Mark row as submitted
+    const newGrid = { ...grid };
+    newGrid.rows = [...grid.rows];
+    newGrid.rows[grid.currentRow] = {
+      ...grid.rows[grid.currentRow],
+      submitted: true,
+    };
+    
+    set({
+      grid: newGrid,
+      attempts: [...attempts, attempt],
+      isRevealing: true,
+      revealingRow: grid.currentRow,
+    });
+    
+    return attempt;
+  },
+
+  /**
+   * Process guess result from server
+   */
+  processGuessResult: (result: LetterResult[]) => {
+    const { grid, keyboard, attempts } = get();
+    const currentRow = grid.currentRow;
+    
+    // Update grid with results
+    const newGrid = { ...grid };
+    newGrid.rows = [...grid.rows];
+    newGrid.rows[currentRow] = {
+      ...grid.rows[currentRow],
+      tiles: grid.rows[currentRow].tiles.map((tile, i) => ({
+        ...tile,
+        state: result[i]?.state || tile.state,
+        isAnimating: true,
+      })),
+    };
+    newGrid.currentRow = currentRow + 1;
+    newGrid.currentTile = 0;
+    
+    // Update keyboard
+    const newKeyboard = { ...keyboard };
+    newKeyboard.keys = { ...keyboard.keys };
+    
+    result.forEach(({ letter, state }) => {
+      const currentState = newKeyboard.keys[letter];
+      // Only update if new state is "better" (correct > present > absent > unused)
+      if (
+        state === 'correct' ||
+        (state === 'present' && currentState !== 'correct') ||
+        (state === 'absent' && currentState === 'unused')
+      ) {
+        newKeyboard.keys[letter] = state as KeyState;
+      }
+    });
+    
+    // Update last attempt with result
+    const newAttempts = [...attempts];
+    if (newAttempts.length > 0) {
+      newAttempts[newAttempts.length - 1] = {
+        ...newAttempts[newAttempts.length - 1],
+        result,
+      };
+    }
+    
+    // Check for win
+    const isWin = result.every((r) => r.state === 'correct');
+    const isLoss = !isWin && newGrid.currentRow >= MAX_ATTEMPTS;
+    
+    set({
+      grid: newGrid,
+      keyboard: newKeyboard,
+      attempts: newAttempts,
+      currentGuess: '',
+      isRevealing: false,
+      revealingRow: null,
+      isGameOver: isWin || isLoss,
+      isWinner: isWin,
+      status: isWin || isLoss ? 'completed' : 'in_progress',
+    });
+  },
+
+  /**
+   * Update grid state
+   */
+  updateGrid: (grid: GridState) => {
+    set({ grid });
+  },
+
+  /**
+   * Update keyboard key state
+   */
+  updateKeyboard: (letter: string, state: KeyState) => {
+    const { keyboard } = get();
+    set({
+      keyboard: {
+        keys: {
+          ...keyboard.keys,
+          [letter]: state,
+        },
+      },
+    });
+  },
+
+  /**
+   * Set revealing animation state
+   */
+  setRevealing: (revealing: boolean, row?: number) => {
+    set({
+      isRevealing: revealing,
+      revealingRow: row ?? null,
+    });
+  },
+
+  /**
+   * Set loading state
+   */
+  setLoading: (loading: boolean) => {
+    set({ isLoading: loading });
+  },
+
+  /**
+   * Set error
+   */
+  setError: (error: string | null) => {
+    set({ error });
+  },
+
+  /**
+   * Clear error
+   */
+  clearError: () => {
+    set({ error: null });
+  },
+}));
+
+// Selectors
+export const selectCurrentGame = (state: GameStore) => state.currentGame;
+export const selectGrid = (state: GameStore) => state.grid;
+export const selectKeyboard = (state: GameStore) => state.keyboard;
+export const selectIsGameOver = (state: GameStore) => state.isGameOver;
+export const selectIsWinner = (state: GameStore) => state.isWinner;
+export const selectAttempts = (state: GameStore) => state.attempts;
+export const selectIsRevealing = (state: GameStore) => state.isRevealing;
+
+export default useGameStore;

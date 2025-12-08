@@ -1,0 +1,152 @@
+@import "../../assets/styles/variables.less";
+@import "../../assets/styles/mixins.less";
+
+// ===== TIMER COMPONENT =====
+
+.timer {
+    .flex-center();
+    gap: @spacing-sm;
+    padding: @spacing-sm @spacing-md;
+    background-color: @bg-secondary;
+    border-radius: @radius-lg;
+    font-family: @font-family-mono;
+    font-size: @font-size-lg;
+    font-weight: @font-weight-semibold;
+    color: @text-primary;
+    min-width: 100px;
+    transition: all @transition-base;
+
+    .dark-mode({
+    background-color: @bg-dark-secondary;
+    color: @text-dark-primary;
+  });
+
+    // Running state with subtle pulse
+    &--running {
+        .timer__icon {
+            animation: timerPulse 1s ease-in-out infinite;
+        }
+    }
+
+    // Compact variant
+    &--compact {
+        padding: @spacing-xs @spacing-sm;
+        font-size: @font-size-base;
+        min-width: 80px;
+        gap: @spacing-xs;
+    }
+
+    // Large variant
+    &--large {
+        padding: @spacing-md @spacing-lg;
+        font-size: @font-size-xl;
+        min-width: 120px;
+    }
+}
+
+.timer__icon {
+    font-size: 1.2em;
+    line-height: 1;
+}
+
+.timer__time {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+}
+
+// ===== WARNING STATES =====
+
+// Warning state when time is getting low
+.timer--warning {
+    background-color: @color-warning;
+    color: @text-primary;
+
+    .dark-mode({
+    background-color: darken(@color-warning, 10%);
+  });
+}
+
+// Danger state when time is critically low
+.timer--danger {
+    background-color: @color-danger;
+    color: @text-dark-primary;
+    animation: timerDanger 0.5s ease-in-out infinite;
+
+    .dark-mode({
+    background-color: @color-danger-hover;
+  });
+}
+
+// ===== ANIMATIONS =====
+
+@keyframes timerPulse {
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+    }
+}
+
+@keyframes timerDanger {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.02);
+        box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+    }
+}
+
+@keyframes timerBlink {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.timer--blinking {
+    .timer__time {
+        animation: timerBlink 1s ease-in-out infinite;
+    }
+}
+
+// ===== RESPONSIVE =====
+
+.mobile({
+  .timer {
+    padding: @spacing-xs @spacing-sm;
+    font-size: @font-size-base;
+    min-width: 80px;
+    gap: @spacing-xs;
+
+    &--large {
+      font-size: @font-size-lg;
+      padding: @spacing-sm @spacing-md;
+    }
+  }
+
+  .timer__icon {
+    font-size: 1em;
+  }
+});
+
+// ===== COUNTDOWN VARIANT =====
+
+.timer--countdown {
+    // Countdown specific styling
+    &.timer--low {
+        color: @color-danger;
+
+        .timer__time {
+            animation: timerBlink 0.5s ease-in-out infinite;
+        }
+    }
+}

@@ -1,0 +1,539 @@
+@import "@/assets/styles/variables.less";
+@import "@/assets/styles/mixins.less";
+
+// ==========================================
+// LEADERBOARD PAGE STYLES
+// ==========================================
+
+.leaderboard-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 24px;
+    min-height: calc(100vh - 80px);
+}
+
+// ==========================================
+// HEADER
+// ==========================================
+
+.leaderboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.leaderboard-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: @text-primary;
+
+    .title-icon {
+        font-size: 32px;
+    }
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.auto-refresh-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: @text-secondary;
+    cursor: pointer;
+    user-select: none;
+
+    input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: @primary-color;
+        cursor: pointer;
+    }
+}
+
+.refresh-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid @border-color;
+    border-radius: @border-radius;
+    background: @bg-primary;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+        border-color: @primary-color;
+        background: @bg-hover;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .refresh-icon {
+        font-size: 18px;
+        transition: transform 0.3s ease;
+
+        &.spinning {
+            animation: spin 1s linear infinite;
+        }
+    }
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ==========================================
+// TAB NAVIGATION
+// ==========================================
+
+.tab-navigation {
+    margin-bottom: 24px;
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px;
+    background: @bg-secondary;
+    border-radius: @border-radius-lg;
+}
+
+.tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: @border-radius;
+    background: transparent;
+    color: @text-secondary;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+        background: @bg-hover;
+        color: @text-primary;
+    }
+
+    &.active {
+        background: @bg-primary;
+        color: @primary-color;
+        box-shadow: @shadow-sm;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .tab-icon {
+        font-size: 16px;
+    }
+
+    .tab-label {
+        white-space: nowrap;
+    }
+}
+
+// ==========================================
+// USER RANK BANNER
+// ==========================================
+
+.user-rank-banner {
+    margin-bottom: 24px;
+    padding: 20px 24px;
+    background: linear-gradient(
+        135deg,
+        @primary-color 0%,
+        darken(@primary-color, 15%) 100%
+    );
+    border-radius: @border-radius-lg;
+    color: white;
+    box-shadow: @shadow-lg;
+}
+
+.banner-content {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.banner-rank {
+    flex-shrink: 0;
+}
+
+.banner-info {
+    flex: 1;
+
+    .banner-title {
+        margin: 0 0 4px 0;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .banner-subtitle {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.85;
+    }
+}
+
+.banner-stats {
+    display: flex;
+    gap: 32px;
+
+    .stat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+        }
+    }
+}
+
+// ==========================================
+// LEADERBOARD CONTENT
+// ==========================================
+
+.leaderboard-content {
+    background: @bg-primary;
+    border-radius: @border-radius-lg;
+    overflow: hidden;
+}
+
+// ==========================================
+// ERROR STATES
+// ==========================================
+
+.leaderboard-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 24px;
+    text-align: center;
+
+    .error-icon {
+        font-size: 64px;
+        margin-bottom: 24px;
+    }
+
+    h2 {
+        margin: 0 0 12px 0;
+        font-size: 24px;
+        color: @text-primary;
+    }
+
+    p {
+        margin: 0 0 24px 0;
+        color: @text-secondary;
+        font-size: 14px;
+    }
+
+    .retry-btn {
+        padding: 12px 32px;
+        border: none;
+        border-radius: @border-radius;
+        background: @primary-color;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: darken(@primary-color, 10%);
+        }
+    }
+}
+
+.error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(@warning-color, 0.1);
+    border: 1px solid @warning-color;
+    border-radius: @border-radius;
+    margin: 16px;
+    color: @warning-color;
+    font-size: 13px;
+
+    button {
+        padding: 6px 16px;
+        border: 1px solid @warning-color;
+        border-radius: @border-radius;
+        background: transparent;
+        color: @warning-color;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+            background: @warning-color;
+            color: white;
+        }
+    }
+}
+
+// ==========================================
+// LOADING STATE
+// ==========================================
+
+.leaderboard-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 24px;
+
+    .loader-spinner {
+        width: 48px;
+        height: 48px;
+        border: 4px solid @border-color;
+        border-top-color: @primary-color;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 16px;
+    }
+
+    p {
+        color: @text-secondary;
+        font-size: 14px;
+    }
+}
+
+// ==========================================
+// PAGINATION
+// ==========================================
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 20px;
+    border-top: 1px solid @border-color;
+}
+
+.pagination-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid @border-color;
+    border-radius: @border-radius;
+    background: @bg-primary;
+    color: @text-secondary;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled):not(.active) {
+        border-color: @primary-color;
+        color: @primary-color;
+    }
+
+    &.active {
+        background: @primary-color;
+        border-color: @primary-color;
+        color: white;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+}
+
+.pagination-ellipsis {
+    padding: 0 8px;
+    color: @text-muted;
+}
+
+// ==========================================
+// FOOTER
+// ==========================================
+
+.leaderboard-footer {
+    padding: 16px 20px;
+    border-top: 1px solid @border-color;
+    text-align: center;
+
+    .update-info {
+        margin: 0;
+        font-size: 12px;
+        color: @text-muted;
+    }
+
+    .last-updated {
+        margin-left: 4px;
+        color: @text-secondary;
+    }
+}
+
+// ==========================================
+// RESPONSIVE DESIGN
+// ==========================================
+
+@media (max-width: 768px) {
+    .leaderboard-page {
+        padding: 16px;
+    }
+
+    .leaderboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .leaderboard-title {
+        font-size: 24px;
+
+        .title-icon {
+            font-size: 28px;
+        }
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    // Tabs - scrollable on mobile
+    .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .tab-btn {
+        padding: 10px 16px;
+        flex-shrink: 0;
+
+        .tab-label {
+            display: none;
+        }
+    }
+
+    // User rank banner - stacked layout
+    .user-rank-banner {
+        padding: 16px;
+    }
+
+    .banner-content {
+        flex-direction: column;
+        text-align: center;
+        gap: 16px;
+    }
+
+    .banner-info {
+        .banner-title {
+            font-size: 18px;
+        }
+
+        .banner-subtitle {
+            font-size: 13px;
+        }
+    }
+
+    .banner-stats {
+        width: 100%;
+        justify-content: space-around;
+        gap: 16px;
+
+        .stat {
+            .stat-value {
+                font-size: 20px;
+            }
+
+            .stat-label {
+                font-size: 10px;
+            }
+        }
+    }
+
+    // Pagination - smaller buttons
+    .pagination {
+        padding: 16px;
+        gap: 2px;
+    }
+
+    .pagination-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 8px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .leaderboard-page {
+        padding: 12px;
+    }
+
+    .leaderboard-title {
+        font-size: 20px;
+    }
+
+    .tab-btn {
+        padding: 8px 12px;
+
+        .tab-icon {
+            font-size: 18px;
+        }
+    }
+
+    .banner-stats .stat .stat-value {
+        font-size: 18px;
+    }
+
+    .pagination-btn {
+        min-width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+}

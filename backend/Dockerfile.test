@@ -1,0 +1,16 @@
+# Test Dockerfile - includes devDependencies for running tests
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install ALL dependencies (including devDependencies for testing)
+RUN npm ci
+
+# Copy all source code and tests
+COPY . .
+
+# Default command runs tests
+CMD ["npm", "test"]

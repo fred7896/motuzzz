@@ -1,0 +1,228 @@
+@import "../../assets/styles/variables.less";
+@import "../../assets/styles/mixins.less";
+
+// ===== KEYBOARD COMPONENT =====
+
+.keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: @key-gap;
+    width: 100%;
+    max-width: @keyboard-max-width;
+    padding: @spacing-sm;
+    margin: 0 auto;
+
+    .mobile({
+    padding: @spacing-xs;
+    gap: 4px;
+  });
+}
+
+.keyboard__row {
+    display: flex;
+    justify-content: center;
+    gap: @key-gap;
+
+    .mobile({
+    gap: 4px;
+  });
+
+    // Add slight offset for middle row (AZERTY style)
+    &:nth-child(2) {
+        padding-left: @spacing-sm;
+
+        .mobile({
+      padding-left: @spacing-xs;
+    });
+    }
+}
+
+.keyboard__key {
+    .key-base();
+    position: relative;
+    overflow: hidden;
+
+    .dark-mode({
+    background-color: @key-bg-dark;
+    color: @key-text-dark;
+  });
+
+    // Ripple effect on click
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        background-color: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        transition: width 0.3s, height 0.3s;
+    }
+
+    &:active::after {
+        width: 200%;
+        height: 200%;
+    }
+
+    // ===== STATUS VARIANTS =====
+
+    &--correct {
+        background-color: @color-correct;
+        color: @text-dark-primary;
+        border-color: @color-correct;
+
+        .dark-mode({
+      background-color: @color-correct-dark;
+      border-color: @color-correct-dark;
+    });
+
+        &:hover {
+            background-color: darken(@color-correct, 5%);
+
+            .dark-mode({
+        background-color: darken(@color-correct-dark, 5%);
+      });
+        }
+    }
+
+    &--present {
+        background-color: @color-present;
+        color: @text-dark-primary;
+        border-color: @color-present;
+
+        .dark-mode({
+      background-color: @color-present-dark;
+      border-color: @color-present-dark;
+    });
+
+        &:hover {
+            background-color: darken(@color-present, 5%);
+
+            .dark-mode({
+        background-color: darken(@color-present-dark, 5%);
+      });
+        }
+    }
+
+    &--absent {
+        background-color: @color-absent;
+        color: @text-dark-primary;
+        border-color: @color-absent;
+
+        .dark-mode({
+      background-color: @color-absent-dark;
+      border-color: @color-absent-dark;
+    });
+
+        &:hover {
+            background-color: darken(@color-absent, 5%);
+
+            .dark-mode({
+        background-color: darken(@color-absent-dark, 5%);
+      });
+        }
+    }
+
+    // ===== SPECIAL KEYS =====
+
+    &--special {
+        min-width: @key-width-large;
+        font-size: @font-size-xs;
+        padding: 0 @spacing-md;
+        font-weight: @font-weight-bold;
+        letter-spacing: 0.5px;
+
+        .mobile({
+      min-width: 48px;
+      font-size: 10px;
+      padding: 0 @spacing-sm;
+    });
+    }
+
+    // ===== DISABLED STATE =====
+
+    &--disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+
+        &:active {
+            transform: none;
+        }
+
+        &::after {
+            display: none;
+        }
+    }
+
+    // ===== PRESS ANIMATION =====
+
+    &:active:not(&--disabled) {
+        transform: scale(0.95);
+        transition: transform 0.05s ease-in-out;
+    }
+
+    // Focus styles for accessibility
+    &:focus-visible {
+        outline: 2px solid @color-primary;
+        outline-offset: 2px;
+    }
+}
+
+// ===== MOBILE ADJUSTMENTS =====
+
+.mobile({
+  .keyboard {
+    padding: @spacing-xs;
+  }
+  
+  .keyboard__row {
+    gap: 4px;
+  }
+  
+  .keyboard__key {
+    min-width: 28px;
+    height: 50px;
+    font-size: @font-size-xs;
+    padding: 0 @spacing-xs;
+    border-radius: @radius-sm;
+    
+    &--special {
+      min-width: 48px;
+      font-size: 10px;
+    }
+  }
+});
+
+// ===== TABLET ADJUSTMENTS =====
+
+.tablet({
+  .keyboard__key {
+    min-width: 36px;
+    height: 54px;
+    
+    &--special {
+      min-width: 56px;
+    }
+  }
+});
+
+// ===== ANIMATIONS =====
+
+@keyframes keyPress {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(0.92);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.keyboard__key--pressing {
+    animation: keyPress 0.1s ease-in-out;
+}

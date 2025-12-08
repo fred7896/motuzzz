@@ -1,0 +1,281 @@
+@import "@/assets/styles/variables.less";
+@import "@/assets/styles/mixins.less";
+
+// ==========================================
+// RANK BADGE STYLES
+// ==========================================
+
+// Variables
+@rank-gold-color: #ffd700;
+@rank-gold-bg: linear-gradient(135deg, #fff6b7 0%, #f6e05e 50%, #d69e2e 100%);
+@rank-silver-color: #c0c0c0;
+@rank-silver-bg: linear-gradient(135deg, #f7fafc 0%, #cbd5e0 50%, #a0aec0 100%);
+@rank-bronze-color: #cd7f32;
+@rank-bronze-bg: linear-gradient(135deg, #feebc8 0%, #dd6b20 50%, #c05621 100%);
+
+// ==========================================
+// RANK BADGE MAIN COMPONENT
+// ==========================================
+
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 700;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    // Size variants
+    &--small {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+
+        .rank-badge__medal {
+            font-size: 16px;
+        }
+    }
+
+    &--medium {
+        width: 40px;
+        height: 40px;
+        font-size: 14px;
+
+        .rank-badge__medal {
+            font-size: 24px;
+        }
+    }
+
+    &--large {
+        width: 56px;
+        height: 56px;
+        font-size: 18px;
+
+        .rank-badge__medal {
+            font-size: 36px;
+        }
+    }
+
+    // Medal/Number styling
+    &__medal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+
+    &__number {
+        color: @text-secondary;
+        font-weight: 600;
+    }
+
+    // Animated variant for top 3
+    &--animated {
+        animation: rank-pulse 2s ease-in-out infinite;
+    }
+}
+
+// ==========================================
+// RANK CLASSES (based on position)
+// ==========================================
+
+.rank-gold {
+    background: @rank-gold-bg;
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
+
+    .rank-badge__number {
+        color: #744210;
+        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    &.rank-badge--animated {
+        animation: gold-glow 2s ease-in-out infinite;
+    }
+}
+
+.rank-silver {
+    background: @rank-silver-bg;
+    box-shadow: 0 4px 12px rgba(192, 192, 192, 0.4);
+
+    .rank-badge__number {
+        color: #4a5568;
+        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    &.rank-badge--animated {
+        animation: silver-glow 2s ease-in-out infinite;
+    }
+}
+
+.rank-bronze {
+    background: @rank-bronze-bg;
+    box-shadow: 0 4px 12px rgba(205, 127, 50, 0.4);
+
+    .rank-badge__number {
+        color: #744210;
+        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    &.rank-badge--animated {
+        animation: bronze-glow 2s ease-in-out infinite;
+    }
+}
+
+.rank-top-ten {
+    background: linear-gradient(135deg, @bg-secondary 0%, @bg-tertiary 100%);
+    border: 2px solid @border-color;
+
+    .rank-badge__number {
+        color: @primary-color;
+        font-weight: 700;
+    }
+}
+
+.rank-top-fifty {
+    background: @bg-secondary;
+    border: 1px solid @border-color;
+
+    .rank-badge__number {
+        color: @text-secondary;
+    }
+}
+
+.rank-default {
+    background: transparent;
+
+    .rank-badge__number {
+        color: @text-muted;
+    }
+}
+
+// ==========================================
+// RANK BADGE COMPACT
+// ==========================================
+
+.rank-badge-compact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    color: @text-secondary;
+    min-width: 28px;
+}
+
+// ==========================================
+// RANK CHANGE INDICATOR
+// ==========================================
+
+.rank-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 2px 6px;
+
+    &--small {
+        font-size: 11px;
+    }
+
+    &--medium {
+        font-size: 13px;
+    }
+
+    &__arrow {
+        font-weight: 700;
+    }
+
+    &__delta {
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Direction modifiers
+    &--up {
+        color: @success-color;
+        background: rgba(72, 187, 120, 0.1);
+
+        .rank-change__arrow {
+            color: @success-color;
+        }
+    }
+
+    &--down {
+        color: @error-color;
+        background: rgba(245, 101, 101, 0.1);
+
+        .rank-change__arrow {
+            color: @error-color;
+        }
+    }
+
+    &--neutral {
+        color: @text-muted;
+        background: transparent;
+    }
+}
+
+// ==========================================
+// ANIMATIONS
+// ==========================================
+
+@keyframes rank-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+@keyframes gold-glow {
+    0%,
+    100% {
+        box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
+    }
+    50% {
+        box-shadow: 0 4px 20px rgba(255, 215, 0, 0.7),
+            0 0 30px rgba(255, 215, 0, 0.3);
+    }
+}
+
+@keyframes silver-glow {
+    0%,
+    100% {
+        box-shadow: 0 4px 12px rgba(192, 192, 192, 0.4);
+    }
+    50% {
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.7),
+            0 0 30px rgba(192, 192, 192, 0.3);
+    }
+}
+
+@keyframes bronze-glow {
+    0%,
+    100% {
+        box-shadow: 0 4px 12px rgba(205, 127, 50, 0.4);
+    }
+    50% {
+        box-shadow: 0 4px 20px rgba(205, 127, 50, 0.7),
+            0 0 30px rgba(205, 127, 50, 0.3);
+    }
+}
+
+// ==========================================
+// RESPONSIVE ADJUSTMENTS
+// ==========================================
+
+@media (max-width: 768px) {
+    .rank-badge {
+        &--large {
+            width: 48px;
+            height: 48px;
+            font-size: 16px;
+
+            .rank-badge__medal {
+                font-size: 30px;
+            }
+        }
+    }
+}
