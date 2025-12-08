@@ -5,7 +5,7 @@ import './Auth.less';
 
 const Login = () => {
   const { login, isLoading, error, clearError } = useAuth();
-  const [email, setEmail] = useState('');
+  const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: FormEvent) => {
@@ -13,7 +13,7 @@ const Login = () => {
     clearError();
 
     try {
-      await login({ email, password });
+      await login({ emailOrUsername, password });
     } catch {
       // Error handled in hook
     }
@@ -33,13 +33,13 @@ const Login = () => {
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="emailOrUsername">Email or Username</label>
             <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
+              type="text"
+              id="emailOrUsername"
+              value={emailOrUsername}
+              onChange={(e) => setEmailOrUsername(e.target.value)}
+              placeholder="Enter your email or username"
               required
               disabled={isLoading}
             />
@@ -68,6 +68,9 @@ const Login = () => {
         </form>
 
         <div className="auth-footer">
+          <p>
+            <Link to="/forgot-password">Forgot Password?</Link>
+          </p>
           <p>
             Don't have an account?{' '}
             <Link to="/register">Sign up</Link>

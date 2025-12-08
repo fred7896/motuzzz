@@ -43,6 +43,12 @@ services:
       JWT_REFRESH_SECRET: your-refresh-secret-key
       JWT_EXPIRE: 15m
       JWT_REFRESH_EXPIRE: 7d
+      SMTP_HOST: smtp-relay.brevo.com
+      SMTP_PORT: 587
+      SMTP_USER: 9d9fee001@smtp-brevo.com
+      SMTP_PASS: GxWHBDs5aSUZAgE8
+      SMTP_FROM: noreply@villanumerique.fr
+      FRONTEND_URL: http://localhost:5173
     depends_on:
       - mysql
       - redis
@@ -53,6 +59,12 @@ services:
     container_name: wordle_frontend
     ports:
       - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000
+      VITE_SOCKET_URL: http://localhost:3000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
     restart: unless-stopped

@@ -1,9 +1,14 @@
 import 'reflect-metadata';
+import dotenv from 'dotenv';
+
+// ⚠️ CRITICAL: Load environment variables FIRST, before any other imports
+// This ensures all modules can access environment variables during initialization
+dotenv.config();
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { createServer } from 'http';
-import dotenv from 'dotenv';
 
 import { logger } from './utils/logger';
 import { AppDataSource } from './config/database';
@@ -14,9 +19,6 @@ import leaderboardRoutes from './routes/leaderboard.routes';
 import achievementRoutes from './routes/achievement.routes';
 import wordRoutes from './routes/word.routes';
 import leaderboardResetJobs from './jobs/leaderboard-reset.job';
-
-// Charger les variables d'environnement
-dotenv.config();
 
 // ==========================================
 // Configuration Express

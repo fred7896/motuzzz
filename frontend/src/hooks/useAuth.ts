@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { LoginCredentials, RegisterCredentials } from '@/types';
 import { connectSocket, disconnectSocket } from '@/services/socket';
+import authService from '@/services/auth.service';
 
 /**
  * Custom hook for authentication
@@ -96,6 +97,36 @@ export const useAuth = () => {
   }, [isInitialized, isAuthenticated, navigate, location.pathname]);
 
   /**
+   * Forgot password handler
+   */
+  const forgotPassword = useCallback(
+    async (email: string) => {
+      try {
+        await authService.forgotPassword(email);
+      } catch (error) {
+        // Error is handled in store
+        throw error;
+      }
+    },
+    []
+  );
+
+  /**
+   * Reset password handler
+   */
+  const resetPassword = useCallback(
+    async (token: string, newPassword: string) => {
+      try {
+        await authService.resetPassword(token, newPassword);
+      } catch (error) {
+        // Error is handled in store
+        throw error;
+      }
+    },
+    []
+  );
+
+  /**
    * Require guest - redirect to home if authenticated
    */
   const requireGuest = useCallback(() => {
@@ -113,11 +144,13 @@ export const useAuth = () => {
     isLoading,
     error,
     isInitialized,
-    
+
     // Actions
     login,
     register,
     logout,
+    forgotPassword,
+    resetPassword,
     updateUser,
     clearError,
     checkAuth,

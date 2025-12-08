@@ -7,6 +7,10 @@
     min-width: 300px;
     max-width: 500px;
     animation: slideUp @animation-duration-base ease-out;
+    .dark-mode({
+        background-color: @bg-dark-secondary;
+        border-color: @border-dark;
+    });
 }
 
 .modal-header {

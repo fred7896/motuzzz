@@ -145,9 +145,15 @@
 
         &.login {
             color: @text-primary;
+            .dark-mode({
+                    color: @text-dark-primary;
+                });
 
             &:hover {
                 color: @color-primary;
+                .dark-mode({
+                    color: @color-primary-hover;
+                });
             }
         }
 

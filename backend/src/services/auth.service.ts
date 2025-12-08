@@ -1,9 +1,11 @@
 import bcrypt from 'bcrypt';
 import jwt, { Secret } from 'jsonwebtoken';
+import crypto from 'crypto';
 import { AppDataSource } from '../config/database';
 import { User } from '../entities/User.entity';
 import { RefreshToken } from '../entities/RefreshToken.entity';
 import { validateEmail, validateUsername, validatePassword } from '../utils/validators';
+import emailService from './email.service';
 
 class AuthService {
   private userRepository = AppDataSource.getRepository(User);
@@ -126,6 +128,60 @@ class AuthService {
       tokenRecord.isRevoked = true;
       await this.refreshTokenRepository.save(tokenRecord);
     }
+  }
+
+  async forgotPassword(email: string): Promise<void> {
+    // 1. Find user by email
+    const user = await this.userRepository.findOne({
+      where: { email }
+    });
+    if (!user) {
+      // Don't reveal if email exists or not for security
+      return;
+    }
+
+    // 2. Generate reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date();
+    resetTokenExpiry.setHours(resetTokenExpiry.getHours() + 1); // 1 hour expiry
+
+    // 3. Save reset token
+    user.resetToken = resetToken;
+    user.resetTokenExpiry = resetTokenExpiry;
+    await this.userRepository.save(user);
+
+    // 4. Send email
+    await emailService.sendPasswordResetEmail(email, resetToken);
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    // 1. Find user by reset token
+    const user = await this.userRepository.findOne({
+      where: { resetToken: token }
+    });
+    if (!user || !user.resetTokenExpiry) {
+      throw new Error('Invalid or expired reset token');
+    }
+
+    // 2. Check if token is expired
+    if (new Date() > user.resetTokenExpiry) {
+      throw new Error('Reset token has expired');
+    }
+
+    // 3. Validate new password
+    const passwordValidation = validatePassword(newPassword);
+    if (!passwordValidation.valid) {
+      throw new Error(passwordValidation.errors.join(', '));
+    }
+
+    // 4. Hash new password
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    // 5. Update user
+    user.passwordHash = passwordHash;
+    user.resetToken = null;
+    user.resetTokenExpiry = null;
+    await this.userRepository.save(user);
   }
 
   private generateAccessToken(userId: string): string {

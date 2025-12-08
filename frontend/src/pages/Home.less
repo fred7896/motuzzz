@@ -80,6 +80,10 @@
 .mode-label {
     font-size: @font-size-lg;
     font-weight: @font-weight-bold;
+    color: @text-primary;
+    .dark-mode({
+    color: @text-dark-primary;
+  });
 }
 
 .mode-description {
@@ -135,6 +139,12 @@
 
         &.register {
             .button-outline();
+            .dark-mode({
+                color: @text-dark-primary;
+                &:hover {
+                    color: @text-primary;
+                }
+            });
         }
     }
 }

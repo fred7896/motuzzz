@@ -63,11 +63,11 @@ const Game = () => {
     if (isGameOver) {
       // Delay to allow final animation
       const timer = setTimeout(() => {
-        openModal('gameOver', { won: isWinner });
+        openModal('gameOver', { won: isWinner, mode });
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [isGameOver, isWinner, openModal]);
+  }, [isGameOver, isWinner, mode, openModal]);
 
   // Handle keyboard click
   const handleKeyClick = (key: string) => {
@@ -78,7 +78,7 @@ const Game = () => {
     return (
       <div className="game-page game-loading">
         <div className="loader-spinner"></div>
-        <p>Loading game...</p>
+        <p>Chargement du jeu...</p>
       </div>
     );
   }
@@ -96,7 +96,7 @@ const Game = () => {
     <div className="game-page">
       <div className="game-header">
         <div className="game-mode-badge">{mode}</div>
-        {gameId && <div className="game-id">Game: {gameId}</div>}
+        {gameId && <div className="game-id">Partie : {gameId}</div>}
       </div>
 
       <div className="game-board">

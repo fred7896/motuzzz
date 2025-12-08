@@ -82,13 +82,13 @@ const Home = () => {
               className="action-button join-button"
               onClick={handleJoinGame}
             >
-              Join Game
+              Joindre une partie
             </button>
             <button 
               className="action-button leaderboard-button"
               onClick={() => navigate('/leaderboard')}
             >
-              Leaderboard
+              Classement
             </button>
           </div>
         ) : (
@@ -137,12 +137,12 @@ const Home = () => {
       )}
 
       <div className="home-footer">
-        <button 
+        {/* <button 
           className="help-button"
           onClick={() => openModal('help')}
         >
           Comment jouer ?
-        </button>
+        </button> */}
       </div>
     </div>
   );

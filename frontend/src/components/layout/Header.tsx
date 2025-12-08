@@ -36,29 +36,29 @@ const Header = () => {
           {theme === 'dark' ? '☀️' : '🌙'}
         </button>
 
-        <button 
+        {/* <button 
           className="header-icon-button"
           onClick={() => openModal('help')}
           aria-label="Help"
         >
           ❓
-        </button>
+        </button> */}
 
-        <button 
+        {/* <button 
           className="header-icon-button"
           onClick={() => openModal('statistics')}
           aria-label="Statistics"
         >
           📊
-        </button>
+        </button> */}
 
-        <button 
+        {/* <button 
           className="header-icon-button"
           onClick={() => openModal('settings')}
           aria-label="Settings"
         >
           ⚙️
-        </button>
+        </button> */}
 
         {isAuthenticated ? (
           <div className="header-user">

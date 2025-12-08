@@ -33,6 +33,12 @@ export class User {
   @Column({ name: 'email_verified', default: false })
   emailVerified: boolean;
 
+  @Column({ name: 'reset_token', type: 'varchar', length: 255, nullable: true })
+  resetToken: string | null;
+
+  @Column({ name: 'reset_token_expiry', type: 'timestamp', nullable: true })
+  resetTokenExpiry: Date | null;
+
   // Relations
   @OneToMany(() => GameParticipation, participation => participation.user)
   participations: GameParticipation[];

@@ -119,6 +119,52 @@ class AuthController {
 
     res.json({ user: userWithoutPassword });
   }
+
+  async forgotPassword(req: Request, res: Response) {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ error: 'Email is required' });
+      }
+
+      if (!validateEmail(email)) {
+        return res.status(400).json({ error: 'Invalid email format' });
+      }
+
+      await authService.forgotPassword(email);
+
+      res.json({ message: 'If an account with that email exists, a password reset link has been sent' });
+    } catch (error: any) {
+      console.error('Forgot password error:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+
+  async resetPassword(req: Request, res: Response) {
+    try {
+      const { token, newPassword } = req.body;
+
+      if (!token || !newPassword) {
+        return res.status(400).json({ error: 'Token and new password are required' });
+      }
+
+      const passwordValidation = validatePassword(newPassword);
+      if (!passwordValidation.valid) {
+        return res.status(400).json({ errors: passwordValidation.errors });
+      }
+
+      await authService.resetPassword(token, newPassword);
+
+      res.json({ message: 'Password reset successfully' });
+    } catch (error: any) {
+      if (error.message === 'Invalid or expired reset token' || error.message === 'Reset token has expired') {
+        return res.status(400).json({ error: error.message });
+      }
+      console.error('Reset password error:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
 }
 
 export default new AuthController();

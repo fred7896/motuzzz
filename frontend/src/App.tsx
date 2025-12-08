@@ -13,6 +13,8 @@ const Friends = lazy(() => import('@/pages/Friends'));
 const Achievements = lazy(() => import('@/pages/Achievements'));
 const Login = lazy(() => import('@/pages/Auth/Login'));
 const Register = lazy(() => import('@/pages/Auth/Register'));
+const ForgotPassword = lazy(() => import('@/pages/Auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/Auth/ResetPassword'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 // Loading component
@@ -30,6 +32,8 @@ function App() {
         {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         {/* Protected routes with layout */}
         <Route path="/" element={<MainLayout />}>

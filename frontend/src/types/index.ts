@@ -32,7 +32,7 @@ export interface UserProfile extends User {
 // ===== AUTH TYPES =====
 
 export interface LoginCredentials {
-  email: string;
+  emailOrUsername: string;
   password: string;
 }
 
