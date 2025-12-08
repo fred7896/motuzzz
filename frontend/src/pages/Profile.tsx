@@ -15,15 +15,38 @@ const Profile = () => {
 
   const isOwnProfile = !userId || userId === currentUser?.id;
 
+  // Default stats when not provided by API
+  const defaultStats = {
+    gamesPlayed: 0,
+    gamesWon: 0,
+    winRate: 0,
+    currentStreak: 0,
+    maxStreak: 0,
+    averageAttempts: 0,
+    averageTime: 0.9
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       setIsLoading(true);
       setError(null);
 
       try {
-        const endpoint = isOwnProfile ? '/users/me' : `/users/${userId}`;
-        const data = await apiMethods.get<UserProfile>(endpoint);
-        setProfile(data);
+        const endpoint = isOwnProfile ? '/auth/me' : `/users/${userId}`;
+        const data = await apiMethods.get<{ user?: UserProfile } | UserProfile>(endpoint);
+        
+        // Handle wrapped response from /auth/me endpoint
+        const userData = 'user' in data && data.user ? data.user : data as UserProfile;
+        
+        // Ensure stats exist with defaults
+        const profileWithStats: UserProfile = {
+          ...userData,
+          stats: userData.stats || defaultStats,
+          achievements: userData.achievements || [],
+          recentGames: userData.recentGames || [],
+        };
+        
+        setProfile(profileWithStats);
       } catch (err) {
         setError('Failed to load profile');
         console.error('Profile error:', err);

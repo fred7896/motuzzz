@@ -37,7 +37,14 @@ const Leaderboard = () => {
   
   // Stores
   const { user, isAuthenticated } = useAuthStore();
-  const store = useLeaderboardStore();
+  
+  // Extract stable function references from store to avoid infinite loop
+  const setLoadingForPeriod = useLeaderboardStore((state) => state.setLoadingForPeriod);
+  const setLeaderboard = useLeaderboardStore((state) => state.setLeaderboard);
+  const setStoreError = useLeaderboardStore((state) => state.setError);
+  const isDataStale = useLeaderboardStore((state) => state.isDataStale);
+  const lastUpdated = useLeaderboardStore((state) => state.lastUpdated);
+  const userRanks = useLeaderboardStore((state) => state.userRanks);
 
   // Constants
   const ITEMS_PER_PAGE = 50;
@@ -67,11 +74,13 @@ const Leaderboard = () => {
     }
 
     // Check if data is fresh in store (unless forced refresh)
-    if (!forceFresh && !store.isDataStale(period)) {
-      const cachedEntries = store[period];
+    // We need to get fresh state from the store for cache check
+    const storeState = useLeaderboardStore.getState();
+    if (!forceFresh && !isDataStale(period)) {
+      const cachedEntries = storeState[period];
       if (cachedEntries.length > 0) {
         setEntries(cachedEntries);
-        setUserRank(store.userRanks[period]);
+        setUserRank(storeState.userRanks[period]);
         setIsLoading(false);
         return;
       }
@@ -79,7 +88,7 @@ const Leaderboard = () => {
 
     setIsLoading(true);
     setError(null);
-    store.setLoadingForPeriod(period, true);
+    setLoadingForPeriod(period, true);
 
     try {
       const data = await leaderboardService.fetchLeaderboard(period, {
@@ -95,18 +104,18 @@ const Leaderboard = () => {
       }
 
       // Update store
-      store.setLeaderboard(period, data.entries, data.userRank || undefined);
+      setLeaderboard(period, data.entries, data.userRank || undefined);
 
     } catch (err: any) {
       const errorMessage = err.message || 'Failed to load leaderboard';
       setError(errorMessage);
-      store.setError(errorMessage);
+      setStoreError(errorMessage);
       console.error('Leaderboard error:', err);
     } finally {
       setIsLoading(false);
-      store.setLoadingForPeriod(period, false);
+      setLoadingForPeriod(period, false);
     }
-  }, [period, page, isAuthenticated, store]);
+  }, [period, page, isAuthenticated, isDataStale, setLoadingForPeriod, setLeaderboard, setStoreError]);
 
   /**
    * Effect: Fetch data when period or page changes
@@ -359,9 +368,9 @@ const Leaderboard = () => {
         <div className="leaderboard-footer">
           <p className="update-info">
             Rankings update every 5 minutes
-            {store.lastUpdated[period] && (
+            {lastUpdated[period] && (
               <span className="last-updated">
-                • Last updated: {new Date(store.lastUpdated[period]!).toLocaleTimeString()}
+                • Last updated: {new Date(lastUpdated[period]!).toLocaleTimeString()}
               </span>
             )}
           </p>

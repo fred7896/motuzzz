@@ -1,0 +1,251 @@
+.profile-page {
+    max-width: @container-max-width;
+    margin: 0 auto;
+    padding: @spacing-lg;
+    min-height: calc(100vh - @header-height);
+
+    .profile-loading,
+    .profile-error {
+        .flex-column-center();
+        min-height: 50vh;
+        text-align: center;
+
+        p {
+            color: @text-secondary;
+            margin-bottom: @spacing-md;
+        }
+    }
+
+    .profile-error {
+        p {
+            color: @error-color;
+        }
+    }
+}
+
+.profile-header {
+    .flex-column-center();
+    text-align: center;
+    margin-bottom: @spacing-xl;
+    padding: @spacing-lg;
+    background-color: @bg-secondary;
+    border-radius: @radius-lg;
+
+    .dark-mode({
+    background-color: @bg-dark-secondary;
+  });
+}
+
+.profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: @font-size-xl;
+    font-weight: @font-weight-bold;
+    color: white;
+    margin-bottom: @spacing-md;
+
+    img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+}
+
+.profile-username {
+    font-size: @font-size-2xl;
+    font-weight: @font-weight-bold;
+    margin-bottom: @spacing-xs;
+    color: @text-primary;
+
+    .dark-mode({
+    color: @text-dark-primary;
+  });
+}
+
+.profile-joined {
+    font-size: @font-size-sm;
+    color: @text-secondary;
+}
+
+.profile-stats {
+    margin-bottom: @spacing-xl;
+
+    h2 {
+        text-align: center;
+        margin-bottom: @spacing-lg;
+        color: @text-primary;
+
+        .dark-mode({
+      color: @text-dark-primary;
+    });
+    }
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: @spacing-md;
+}
+
+.stat-card {
+    .flex-column-center();
+    padding: @spacing-lg;
+    background-color: @bg-secondary;
+    border-radius: @radius-lg;
+    text-align: center;
+
+    .dark-mode({
+    background-color: @bg-dark-secondary;
+  });
+}
+
+.stat-value {
+    font-size: @font-size-3xl;
+    font-weight: @font-weight-bold;
+    color: @color-primary;
+    margin-bottom: @spacing-xs;
+}
+
+.stat-label {
+    font-size: @font-size-sm;
+    color: @text-secondary;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.profile-achievements,
+.profile-recent-games {
+    margin-bottom: @spacing-xl;
+
+    h2 {
+        text-align: center;
+        margin-bottom: @spacing-lg;
+        color: @text-primary;
+
+        .dark-mode({
+      color: @text-dark-primary;
+    });
+    }
+}
+
+.achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: @spacing-md;
+}
+
+.achievement-card {
+    .flex-center();
+    padding: @spacing-md;
+    background-color: @bg-secondary;
+    border-radius: @radius-lg;
+    border: 2px solid transparent;
+    transition: all @transition-base;
+
+    .dark-mode({
+    background-color: @bg-dark-secondary;
+  });
+
+    &.unlocked {
+        border-color: @success-color;
+        background-color: fade(@success-color, 10%);
+
+        .dark-mode({
+      background-color: fade(@success-color, 20%);
+    });
+    }
+
+    &.locked {
+        opacity: 0.6;
+        filter: grayscale(50%);
+    }
+
+    .achievement-icon {
+        font-size: @font-size-2xl;
+        margin-right: @spacing-md;
+    }
+
+    .achievement-name {
+        font-weight: @font-weight-bold;
+        margin-bottom: @spacing-xs;
+        color: @text-primary;
+
+        .dark-mode({
+      color: @text-dark-primary;
+    });
+    }
+
+    .achievement-description {
+        font-size: @font-size-sm;
+        color: @text-secondary;
+    }
+}
+
+.games-list {
+    display: flex;
+    flex-direction: column;
+    gap: @spacing-sm;
+}
+
+.game-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: @spacing-md;
+    background-color: @bg-secondary;
+    border-radius: @radius-lg;
+    border-left: 4px solid;
+
+    .dark-mode({
+    background-color: @bg-dark-secondary;
+  });
+
+    &.won {
+        border-left-color: @success-color;
+    }
+
+    &.lost {
+        border-left-color: @error-color;
+    }
+
+    .game-mode,
+    .game-result,
+    .game-attempts,
+    .game-date {
+        font-size: @font-size-sm;
+        color: @text-secondary;
+    }
+
+    .game-result {
+        font-weight: @font-weight-bold;
+
+        &.won {
+            color: @success-color;
+        }
+
+        &.lost {
+            color: @error-color;
+        }
+    }
+}
+
+.mobile({
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .achievements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: @spacing-xs;
+  }
+});

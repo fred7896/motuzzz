@@ -406,7 +406,7 @@ export const getInitials = (name: string): string => {
 /**
  * Generate random color for avatar
  */
-export const getAvatarColor = (name: string): string => {
+export const getAvatarColor = (name: string | undefined | null): string => {
   const colors = [
     '#6aaa64', // green
     '#c9b458', // yellow
@@ -417,6 +417,10 @@ export const getAvatarColor = (name: string): string => {
     '#85d4e3', // cyan
     '#f2b134', // gold
   ];
+  
+  if (!name) {
+    return colors[0]; // Default to green for undefined/null names
+  }
   
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
