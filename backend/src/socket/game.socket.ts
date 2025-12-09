@@ -166,7 +166,7 @@ export default function gameSocketHandler(
    */
   socket.on('join_game', async (
     data: JoinGameData,
-    callback: (response: SocketResponse) => void
+    callback?: (response: SocketResponse) => void
   ) => {
     const { gameId } = data;
 
@@ -199,20 +199,22 @@ export default function gameSocketHandler(
         },
       });
 
-      // Callback de succès
-      callback({
-        success: true,
-        data: {
-          participation: {
-            id: participation.id,
-            gameId: participation.gameId,
-            userId: participation.userId,
-            attempts: participation.attempts,
-            found: participation.found,
-            joinedAt: participation.joinedAt,
+      // Callback de succès (si fourni)
+      if (callback && typeof callback === 'function') {
+        callback({
+          success: true,
+          data: {
+            participation: {
+              id: participation.id,
+              gameId: participation.gameId,
+              userId: participation.userId,
+              attempts: participation.attempts,
+              found: participation.found,
+              joinedAt: participation.joinedAt,
+            },
           },
-        },
-      });
+        });
+      }
     } catch (error: any) {
       logger.error('Erreur lors de la connexion à la partie', {
         gameId,
@@ -220,10 +222,13 @@ export default function gameSocketHandler(
         error: error.message,
       });
 
-      callback({
-        success: false,
-        error: error.message || 'Impossible de rejoindre la partie',
-      });
+      // Callback d'erreur (si fourni)
+      if (callback && typeof callback === 'function') {
+        callback({
+          success: false,
+          error: error.message || 'Impossible de rejoindre la partie',
+        });
+      }
     }
   });
 
