@@ -59,9 +59,15 @@ export interface TokenPayload {
 // ===== GAME TYPES =====
 
 export type GameMode = 'daily' | 'practice' | 'multiplayer' | 'private';
-export type GameStatus = 'waiting' | 'in_progress' | 'completed' | 'cancelled';
 export type TileState = 'empty' | 'filled' | 'correct' | 'present' | 'absent';
 export type KeyState = 'unused' | 'correct' | 'present' | 'absent';
+
+export enum GameStatus {
+  WAITING = 'waiting',
+  ACTIVE = 'in_progress',
+  FINISHED = 'completed',
+  CANCELLED = 'cancelled',
+}
 
 export interface Game {
   id: string;

@@ -278,6 +278,7 @@ class GameService {
         isPrivate: options.isPrivate ?? false,
         roomCode: options.isPrivate ? this.generateRoomCode() : null,
         maxPlayers: options.maxPlayers ?? 100,
+        createdBy: options.creatorId || null,
         status: GameStatus.WAITING,
         startedAt: null,
         endedAt: null,

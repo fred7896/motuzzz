@@ -38,6 +38,9 @@ export class Game {
   @Column({ name: 'max_players', default: 100 })
   maxPlayers: number;
 
+  @Column({ name: 'created_by', type: 'uuid', nullable: true })
+  createdBy: string | null;
+
   @Column({ name: 'started_at', type: 'timestamp', nullable: true })
   startedAt: Date | null;
 

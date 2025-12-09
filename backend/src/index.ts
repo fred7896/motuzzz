@@ -18,6 +18,7 @@ import friendRoutes from './routes/friend.routes';
 import leaderboardRoutes from './routes/leaderboard.routes';
 import achievementRoutes from './routes/achievement.routes';
 import wordRoutes from './routes/word.routes';
+import gameRoutes from './routes/game.routes';
 import leaderboardResetJobs from './jobs/leaderboard-reset.job';
 
 // ==========================================
@@ -80,8 +81,10 @@ app.use('/api/achievements', achievementRoutes);
 // Routes de mots
 app.use('/api/words', wordRoutes);
 
+// Routes de parties
+app.use('/api/games', gameRoutes);
+
 // TODO: Ajouter d'autres routes
-// app.use('/api/games', gameRoutes);
 // app.use('/api/users', userRoutes);
 
 // ==========================================

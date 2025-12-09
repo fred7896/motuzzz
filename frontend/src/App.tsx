@@ -7,6 +7,7 @@ import MainLayout from '@/components/layout/MainLayout';
 // Lazy load pages for code splitting
 const Home = lazy(() => import('@/pages/Home'));
 const Game = lazy(() => import('@/pages/Game'));
+const MultiplayerGame = lazy(() => import('@/pages/MultiplayerGame'));
 const Leaderboard = lazy(() => import('@/pages/Leaderboard'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Friends = lazy(() => import('@/pages/Friends'));
@@ -39,7 +40,7 @@ function App() {
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Home />} />
           <Route path="game" element={<Game />} />
-          <Route path="game/:gameId" element={<Game />} />
+          <Route path="game/:gameId" element={<MultiplayerGame />} />
           <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="friends" element={<Friends />} />
           <Route path="achievements" element={<Achievements />} />

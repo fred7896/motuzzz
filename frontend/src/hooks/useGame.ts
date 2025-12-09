@@ -181,15 +181,53 @@ export const useGame = (gameId?: string) => {
         addToast('Erreur lors de la vérification', 'error');
       }
     } else {
-      // Multiplayer mode: submit to store then send to server
-      const attempt = storeSubmitGuess();
-      if (!attempt) return;
-
+      // Multiplayer mode: send to server first for validation
       if (gameId) {
-        submitGuess(gameId, attempt.word);
+        // Send the current guess to server (don't submit to store yet)
+        const guessWord = currentGuess;
+
+        // Set loading state to prevent multiple submissions
+        setLoading(true);
+
+        submitGuess(gameId, guessWord, (response: any) => {
+          console.log('[useGame] Submit guess response:', response);
+
+          setLoading(false);
+
+          if (response.success && response.data?.result) {
+            // Word is valid! Now submit to store to mark the row as submitted
+            const attempt = storeSubmitGuess();
+            if (!attempt) return;
+
+            // Transform backend result (array of states) to LetterResult format
+            const letterResults: LetterResult[] = response.data.result.map((state: string, index: number) => ({
+              letter: attempt.word[index],
+              state: state as 'correct' | 'present' | 'absent',
+              position: index,
+            }));
+
+            console.log('[useGame] Transformed letter results:', letterResults);
+
+            // Process the result (updates grid and keyboard)
+            processGuessResult(letterResults);
+
+            // Check if game ended
+            if (response.data.found) {
+              addToast('Félicitations ! Vous avez trouvé le mot !', 'success');
+              endGame(true);
+            } else if (response.data.attemptsRemaining === 0) {
+              addToast('Dommage ! Vous avez épuisé toutes vos tentatives.', 'info');
+              endGame(false);
+            }
+          } else {
+            // Word is invalid - show error but DON'T submit to store
+            // User can delete letters and try again
+            addToast(response.error || 'Mot invalide', 'error');
+          }
+        });
       }
     }
-  }, [isGameOver, isRevealing, currentGuess, mode, targetWord, grid.currentRow, storeSubmitGuess, submitGuess, gameId, processGuessResult, addToast]);
+  }, [isGameOver, isRevealing, currentGuess, mode, targetWord, grid.currentRow, storeSubmitGuess, submitGuess, gameId, processGuessResult, addToast, setLoading, endGame]);
 
   /**
    * Handle keyboard input

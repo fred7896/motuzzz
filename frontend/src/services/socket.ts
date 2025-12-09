@@ -11,18 +11,20 @@ export enum SocketEvents {
   DISCONNECT = 'disconnect',
   CONNECT_ERROR = 'connect_error',
 
-  // Game events
-  JOIN_GAME = 'game:join',
-  LEAVE_GAME = 'game:leave',
+  // Game events (must match backend event names)
+  JOIN_GAME = 'join_game',
+  LEAVE_GAME = 'leave_game',
   GAME_STATE = 'game:state',
   GAME_UPDATE = 'game:update',
-  GAME_START = 'game:start',
+  GAME_START = 'start_game',
+  GAME_STARTING = 'game_starting',
+  GAME_STARTED = 'game_started',
   GAME_END = 'game:end',
-  SUBMIT_GUESS = 'game:guess',
+  SUBMIT_GUESS = 'submit_guess',
   GUESS_RESULT = 'game:guess_result',
-  PLAYER_JOINED = 'game:player_joined',
-  PLAYER_LEFT = 'game:player_left',
-  PLAYER_PROGRESS = 'game:player_progress',
+  PLAYER_JOINED = 'player_joined',
+  PLAYER_LEFT = 'player_left',
+  PLAYER_PROGRESS = 'player_progress',
 
   // Chat events
   SEND_MESSAGE = 'chat:send',
@@ -173,8 +175,12 @@ export const socketEmit = {
     socket?.emit(SocketEvents.LEAVE_GAME, { gameId });
   },
 
-  submitGuess: (gameId: string, guess: string) => {
-    socket?.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess });
+  submitGuess: (gameId: string, guess: string, callback?: (response: any) => void) => {
+    if (callback) {
+      socket?.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess }, callback);
+    } else {
+      socket?.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess });
+    }
   },
 
   // Chat events

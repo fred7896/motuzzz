@@ -102,12 +102,12 @@ const GAME_ROOM_PREFIX = 'game:';
 /**
  * Délai du compte à rebours avant le démarrage (en ms)
  */
-const COUNTDOWN_DELAY = 3000;
+const COUNTDOWN_DELAY = 4000;
 
 /**
  * Compte à rebours initial (en secondes)
  */
-const COUNTDOWN_SECONDS = 3;
+const COUNTDOWN_SECONDS = 4;
 
 // ==========================================
 // Game Socket Handler
@@ -189,8 +189,9 @@ export default function gameSocketHandler(
         username: user.username,
       });
 
-      // Notifier les autres joueurs de la room
-      socket.to(getRoom(gameId)).emit('player_joined', {
+      // Notifier TOUS les joueurs de la room (y compris celui qui rejoint)
+      // Cela permet à tous les joueurs de mettre à jour leur liste en temps réel
+      io.to(getRoom(gameId)).emit('player_joined', {
         user: {
           id: user.id,
           username: user.username,

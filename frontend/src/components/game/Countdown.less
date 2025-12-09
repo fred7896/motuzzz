@@ -1,0 +1,107 @@
+.countdown-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease-in;
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .countdown-content {
+    text-align: center;
+    color: white;
+    animation: scaleIn 0.5s ease-out;
+
+    @keyframes scaleIn {
+      from {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      margin-bottom: 2rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .countdown-number {
+      font-size: 8rem;
+      font-weight: 900;
+      color: var(--color-primary);
+      text-shadow: 0 0 30px rgba(106, 170, 100, 0.5);
+      animation: pulse 1s ease-in-out;
+      line-height: 1;
+      margin: 2rem 0;
+
+      @keyframes pulse {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        50% {
+          transform: scale(1.2);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+    }
+
+    .countdown-message {
+      font-size: 1.25rem;
+      margin-top: 2rem;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 500;
+      animation: fadeInUp 0.5s ease-out 0.3s both;
+
+      @keyframes fadeInUp {
+        from {
+          transform: translateY(20px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .countdown-overlay {
+    .countdown-content {
+      h2 {
+        font-size: 1.25rem;
+      }
+
+      .countdown-number {
+        font-size: 6rem;
+      }
+
+      .countdown-message {
+        font-size: 1rem;
+      }
+    }
+  }
+}
