@@ -11,7 +11,7 @@ class GameController {
    */
   async createGame(req: Request, res: Response): Promise<void> {
     try {
-      const { mode, isPrivate, maxPlayers, wordLength } = req.body;
+      const { mode, isPrivate, maxPlayers, wordLength, wordCount, randomLength, maxAttempts } = req.body;
       const userId = (req as any).user?.id;
 
       // Validation des paramètres
@@ -28,10 +28,16 @@ class GameController {
         isPrivate: isPrivate ?? false,
         maxPlayers: maxPlayers ? parseInt(maxPlayers) : undefined,
         wordLength: wordLength ? parseInt(wordLength) : undefined,
+        wordCount: wordCount ? parseInt(wordCount) : undefined,
+        randomLength: randomLength ?? false,
+        maxAttempts: maxAttempts ? parseInt(maxAttempts) : undefined,
         creatorId: userId,
       };
 
-      logger.info('Création d\'une nouvelle partie', { userId, options });
+      logger.info('Création d\'une nouvelle partie - body reçu', {
+        body: req.body,
+        parsedOptions: options
+      });
 
       const game = await gameService.createGame(options);
 
@@ -48,8 +54,9 @@ class GameController {
           endedAt: game.endedAt,
           createdAt: game.createdAt,
           hostId: game.createdBy || undefined,
-          wordLength: game.word.length,  // Send word length but not the word itself
-          maxAttempts: 6,  // TODO: make this configurable
+          wordLength: game.word.length,  // First word length
+          wordCount: game.wordCount,  // Number of words
+          maxAttempts: game.maxAttempts,  // Number of attempts per word
         },
         message: 'Partie créée avec succès',
       });
@@ -79,6 +86,13 @@ class GameController {
         return;
       }
 
+      logger.info('getGame - données de la partie', {
+        gameId,
+        wordCount: game.wordCount,
+        maxAttempts: game.maxAttempts,
+        wordLength: game.word.length,
+      });
+
       res.json({
         success: true,
         data: {
@@ -93,7 +107,8 @@ class GameController {
           createdAt: game.createdAt,
           hostId: game.createdBy || undefined,
           wordLength: game.word.length,  // Send word length but not the word itself
-          maxAttempts: 6,  // TODO: make this configurable
+          wordCount: game.wordCount,  // Number of words
+          maxAttempts: game.maxAttempts,  // Number of attempts per word
         },
       });
     } catch (error) {

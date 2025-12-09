@@ -81,6 +81,17 @@ export interface Game {
   hostId?: string;
   players: GamePlayer[];
   settings: GameSettings;
+  word?: string; // Final word shown after game ends
+  rankings?: Ranking[]; // Rankings when game finishes
+}
+
+export interface Ranking {
+  userId: string;
+  username: string;
+  found: boolean;
+  attempts: number;
+  score: number;
+  completionTime?: number; // in seconds
 }
 
 export interface GameSettings {

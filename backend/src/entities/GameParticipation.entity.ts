@@ -33,6 +33,16 @@ export class GameParticipation {
   @Column({ type: 'json' })
   guesses: string[];
 
+  // Nouveau: tracking progression multi-mots
+  @Column({ name: 'current_word_index', type: 'int', default: 0 })
+  currentWordIndex: number;
+
+  @Column({ name: 'words_found', type: 'int', default: 0 })
+  wordsFound: number;
+
+  @Column({ name: 'is_eliminated', default: false })
+  isEliminated: boolean;
+
   @CreateDateColumn({ name: 'joined_at' })
   joinedAt: Date;
 

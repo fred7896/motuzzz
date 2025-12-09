@@ -211,13 +211,39 @@ export const useGame = (gameId?: string) => {
             // Process the result (updates grid and keyboard)
             processGuessResult(letterResults);
 
-            // Check if game ended
-            if (response.data.found) {
-              addToast('Félicitations ! Vous avez trouvé le mot !', 'success');
+            // Check if moving to next word (multi-word mode)
+            if (response.data.movedToNextWord) {
+              const { wordsFound, totalWords, nextWordLength } = response.data;
+
+              // Update multi-word progress in store
+              useGameStore.setState({
+                wordsFound,
+                totalWords,
+                currentWordIndex: response.data.currentWordIndex
+              });
+
+              addToast(`Mot ${wordsFound}/${totalWords} trouvé ! Mot suivant : ${nextWordLength} lettres`, 'success');
+
+              // Reset game for next word
+              setTimeout(() => {
+                resetGame();
+                if (gameId && nextWordLength) {
+                  const { maxAttempts } = useGameStore.getState();
+                  initGame('multiplayer', gameId, nextWordLength, maxAttempts);
+                }
+              }, 2000); // 2 secondes de pause entre les mots
+            }
+            // Check if all words found (game completed)
+            else if (response.data.found) {
+              addToast('Félicitations ! Vous avez trouvé tous les mots !', 'success');
               endGame(true);
-            } else if (response.data.attemptsRemaining === 0) {
-              addToast('Dommage ! Vous avez épuisé toutes vos tentatives.', 'info');
-              endGame(false);
+            }
+            // Check if eliminated
+            else if (response.data.attemptsRemaining === 0) {
+              // Mark player as eliminated in store
+              useGameStore.setState({ isEliminated: true });
+              addToast('Vous avez été éliminé. Vous pouvez observer les autres joueurs.', 'info');
+              // Don't call endGame - player can still spectate
             }
           } else {
             // Word is invalid - show error but DON'T submit to store
@@ -227,7 +253,7 @@ export const useGame = (gameId?: string) => {
         });
       }
     }
-  }, [isGameOver, isRevealing, currentGuess, mode, targetWord, grid.currentRow, storeSubmitGuess, submitGuess, gameId, processGuessResult, addToast, setLoading, endGame]);
+  }, [isGameOver, isRevealing, currentGuess, mode, targetWord, grid.currentRow, storeSubmitGuess, submitGuess, gameId, processGuessResult, addToast, setLoading, endGame, resetGame, initGame]);
 
   /**
    * Handle keyboard input
@@ -253,9 +279,9 @@ export const useGame = (gameId?: string) => {
    * Start a new game
    */
   const startGame = useCallback(
-    (mode: GameMode, newGameId?: string, wordLength?: number) => {
+    (mode: GameMode, newGameId?: string, wordLength?: number, maxAttempts?: number) => {
       resetGame();
-      initGame(mode, newGameId, wordLength);
+      initGame(mode, newGameId, wordLength, maxAttempts);
 
       if (newGameId) {
         joinGame(newGameId);

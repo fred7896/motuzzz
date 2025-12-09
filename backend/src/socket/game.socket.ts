@@ -362,7 +362,7 @@ export default function gameSocketHandler(
         io.to(getRoom(gameId)).emit('game_started', {
           startTime: game.startedAt!.toISOString(),
           wordLength: game.word.length,
-          maxAttempts: 6, // Configurable
+          maxAttempts: game.maxAttempts,
         });
 
         logger.info('Partie démarrée', {
@@ -427,6 +427,12 @@ export default function gameSocketHandler(
             found: result.found,
             attemptsRemaining: result.attemptsRemaining,
             score: result.score,
+            // Multi-word fields
+            movedToNextWord: result.movedToNextWord,
+            currentWordIndex: result.currentWordIndex,
+            wordsFound: result.wordsFound,
+            totalWords: result.totalWords,
+            nextWordLength: result.nextWordLength,
           },
         });
 
@@ -448,8 +454,23 @@ export default function gameSocketHandler(
           attempts: participation?.attempts,
         });
 
-        // Si le mot a été trouvé, vérifier si la partie est terminée
-        if (result.found) {
+        // Vérifier si le joueur a été éliminé
+        if (result.attemptsRemaining === 0 && !result.found && !result.movedToNextWord) {
+          // Notifier le joueur qu'il est éliminé
+          socket.emit('player_eliminated', {
+            message: 'Vous avez été éliminé. Vous pouvez observer les autres joueurs.',
+          });
+
+          // Notifier les autres joueurs
+          socket.to(getRoom(gameId)).emit('player_status_changed', {
+            userId: user.id,
+            username: user.username,
+            status: 'eliminated',
+          });
+        }
+
+        // Si le mot a été trouvé ou si un joueur est éliminé, vérifier si la partie est terminée
+        if (result.found || result.attemptsRemaining === 0) {
           await checkAndEmitGameFinished(io, gameId);
         }
       } else {

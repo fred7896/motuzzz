@@ -34,10 +34,16 @@ export interface CreateGameOptions {
   isPrivate?: boolean;
   /** Nombre maximum de joueurs (défaut: 100) */
   maxPlayers?: number;
-  /** Longueur du mot à deviner (défaut: 5) */
+  /** Longueur du mot à deviner (défaut: 5) - ignoré si randomLength est true */
   wordLength?: number;
   /** Créateur de la partie (optionnel) */
   creatorId?: string;
+  /** Nombre de mots à deviner (défaut: 1) */
+  wordCount?: number;
+  /** Longueur aléatoire des mots (4-10 lettres) */
+  randomLength?: boolean;
+  /** Nombre maximum de tentatives par mot (défaut: 6) */
+  maxAttempts?: number;
 }
 
 /**
@@ -56,6 +62,16 @@ export interface GuessResult {
   attemptsRemaining?: number;
   /** Score obtenu (si le mot est trouvé) */
   score?: number;
+  /** Multi-mots: indique si le joueur passe au mot suivant */
+  movedToNextWord?: boolean;
+  /** Multi-mots: index du mot actuel */
+  currentWordIndex?: number;
+  /** Multi-mots: nombre de mots trouvés */
+  wordsFound?: number;
+  /** Multi-mots: nombre total de mots dans la partie */
+  totalWords?: number;
+  /** Multi-mots: longueur du prochain mot (si passage au suivant) */
+  nextWordLength?: number;
 }
 
 /**
@@ -244,28 +260,43 @@ class GameService {
    */
   async createGame(options: CreateGameOptions): Promise<Game> {
     await this.ensureInitialized();
-    
-    logger.info('Création d\'une nouvelle partie', { 
-      mode: options.mode, 
+
+    const wordCount = options.wordCount || 1;
+
+    logger.info('Création d\'une nouvelle partie', {
+      mode: options.mode,
       isPrivate: options.isPrivate,
-      maxPlayers: options.maxPlayers 
+      maxPlayers: options.maxPlayers,
+      wordCount,
+      randomLength: options.randomLength
     });
 
     try {
-      // 1. Générer le mot selon le mode de jeu
-      let word: string;
-      const wordLength = options.wordLength || 5;
-      
-      if (options.mode === 'daily') {
-        // Mode daily: utilise le mot du jour
-        const dailyWord = await wordService.getDailyWord();
-        word = dailyWord.word;
-        logger.debug('Mot du jour récupéré', { wordLength: word.length });
-      } else {
-        // Mode quick ou tournament: mot aléatoire
-        const randomWord = await wordService.getRandomWord(wordLength);
-        word = randomWord.word;
-        logger.debug('Mot aléatoire généré', { wordLength: word.length });
+      // 1. Générer les mots selon le mode de jeu
+      const words: string[] = [];
+
+      for (let i = 0; i < wordCount; i++) {
+        let word: string;
+        let wordLength: number;
+
+        if (options.mode === 'daily') {
+          // Mode daily: utilise le mot du jour
+          const dailyWord = await wordService.getDailyWord();
+          word = dailyWord.word;
+        } else {
+          // Mode quick ou tournament: mot aléatoire
+          if (options.randomLength) {
+            // Longueur aléatoire entre 4 et 10
+            wordLength = Math.floor(Math.random() * 7) + 4; // 4-10
+          } else {
+            wordLength = options.wordLength || 5;
+          }
+          const randomWord = await wordService.getRandomWord(wordLength);
+          word = randomWord.word;
+        }
+
+        words.push(word.toUpperCase());
+        logger.debug(`Mot ${i + 1}/${wordCount} généré`, { wordLength: word.length });
       }
 
       // 2. Convertir le mode string en enum
@@ -273,7 +304,10 @@ class GameService {
 
       // 3. Créer l'entité de partie
       const game = this.gameRepository.create({
-        word: word.toUpperCase(),
+        word: words[0], // Premier mot pour compatibilité
+        words: wordCount > 1 ? words : null, // Tableau complet si multi-mots
+        wordCount,
+        maxAttempts: options.maxAttempts ?? 6,
         gameMode,
         isPrivate: options.isPrivate ?? false,
         roomCode: options.isPrivate ? this.generateRoomCode() : null,
@@ -286,11 +320,13 @@ class GameService {
 
       // 4. Sauvegarder en base de données
       const savedGame = await this.gameRepository.save(game);
-      
-      logger.info('Partie créée avec succès', { 
-        gameId: savedGame.id, 
+
+      logger.info('Partie créée avec succès', {
+        gameId: savedGame.id,
         roomCode: savedGame.roomCode,
-        wordLength: word.length 
+        wordCount,
+        maxAttempts: savedGame.maxAttempts,
+        wordLengths: words.map(w => w.length),
       });
 
       // 5. Mettre en cache pour un accès rapide
@@ -363,20 +399,20 @@ class GameService {
       throw new Error('Partie non trouvée');
     }
 
-    // 2. Vérifier que la partie est en attente
-    if (game.status !== GameStatus.WAITING) {
-      logger.warn('La partie a déjà commencé', { gameId, status: game.status });
-      throw new Error('La partie a déjà commencé ou est terminée');
-    }
-
-    // 3. Vérifier si le joueur est déjà dans la partie
+    // 2. Vérifier si le joueur est déjà dans la partie (avant de vérifier le statut)
     const existingParticipation = await this.participationRepository.findOne({
       where: { gameId, userId }
     });
-    
+
     if (existingParticipation) {
-      logger.debug('Le joueur est déjà dans la partie', { gameId, userId });
+      logger.debug('Le joueur est déjà dans la partie (reconnexion)', { gameId, userId, status: game.status });
       return existingParticipation;
+    }
+
+    // 3. Si le joueur n'est pas déjà dans la partie, vérifier que la partie est en attente
+    if (game.status !== GameStatus.WAITING) {
+      logger.warn('La partie a déjà commencé et le joueur n\'y participe pas', { gameId, status: game.status, userId });
+      throw new Error('La partie a déjà commencé ou est terminée');
     }
 
     // 4. Vérifier le nombre de joueurs
@@ -563,83 +599,137 @@ class GameService {
       const participation = await this.participationRepository.findOne({
         where: { gameId, userId }
       });
-      
+
       if (!participation) {
-        return { 
-          valid: false, 
-          message: 'Vous ne participez pas à cette partie' 
+        return {
+          valid: false,
+          message: 'Vous ne participez pas à cette partie'
         };
       }
 
-      // 4. Vérifier si le joueur a déjà trouvé
-      if (participation.found) {
-        return { 
-          valid: false, 
-          message: 'Vous avez déjà trouvé le mot!' 
+      // 4. Vérifier si le joueur est éliminé
+      if (participation.isEliminated) {
+        return {
+          valid: false,
+          message: 'Vous avez été éliminé de cette partie'
         };
       }
 
-      // 5. Vérifier le nombre de tentatives
-      if (participation.attempts >= SCORE_CONFIG.MAX_ATTEMPTS) {
-        return { 
-          valid: false, 
-          message: `Nombre maximum de tentatives atteint (${SCORE_CONFIG.MAX_ATTEMPTS})` 
+      // 5. Déterminer le mot actuel (multi-mots ou mot unique)
+      const currentWordIndex = participation.currentWordIndex;
+      const words = game.words || [game.word];
+      const currentWord = words[currentWordIndex];
+
+      if (!currentWord) {
+        // Le joueur a terminé tous les mots
+        return {
+          valid: false,
+          message: 'Vous avez terminé tous les mots de cette partie!'
         };
       }
 
-      // 6. Vérifier la longueur du mot
-      if (normalizedGuess.length !== game.word.length) {
-        return { 
-          valid: false, 
-          message: `Le mot doit contenir ${game.word.length} lettres` 
+      // 6. Vérifier le nombre de tentatives pour ce mot
+      if (participation.attempts >= game.maxAttempts) {
+        // Joueur éliminé pour ce mot
+        participation.isEliminated = true;
+        await this.participationRepository.save(participation);
+
+        return {
+          valid: false,
+          message: `Nombre maximum de tentatives atteint (${game.maxAttempts}). Vous êtes éliminé.`
         };
       }
 
-      // 7. Valider le mot dans le dictionnaire
+      // 7. Vérifier la longueur du mot
+      if (normalizedGuess.length !== currentWord.length) {
+        return {
+          valid: false,
+          message: `Le mot doit contenir ${currentWord.length} lettres`
+        };
+      }
+
+      // 8. Valider le mot dans le dictionnaire
       const isValidWord = await wordService.isValidWord(normalizedGuess);
-      
+
       if (!isValidWord) {
-        return { 
-          valid: false, 
-          message: 'Ce mot n\'existe pas dans le dictionnaire' 
+        return {
+          valid: false,
+          message: 'Ce mot n\'existe pas dans le dictionnaire'
         };
       }
 
-      // 8. Comparer avec le mot cible
-      const comparison = wordService.compareGuess(normalizedGuess, game.word);
+      // 9. Comparer avec le mot cible
+      const comparison = wordService.compareGuess(normalizedGuess, currentWord);
       const found = comparison.isCorrect;
 
-      // 9. Mettre à jour la participation
+      // 10. Mettre à jour la participation
       participation.attempts += 1;
       participation.guesses = [...participation.guesses, normalizedGuess];
 
       let score = 0;
-      
-      if (found) {
-        // Calculer le temps de complétion
-        const completionTime = game.startedAt 
-          ? Math.floor((Date.now() - game.startedAt.getTime()) / 1000)
-          : 0;
-        
-        // Calculer le score
-        score = this.calculateScore(
-          participation.attempts, 
-          completionTime, 
-          game.word.length
-        );
-        
-        participation.found = true;
-        participation.completionTimeSeconds = completionTime;
+      let movedToNextWord = false;
+
+      // Vérifier si le joueur vient d'épuiser ses tentatives sans trouver le mot
+      if (!found && participation.attempts >= game.maxAttempts) {
+        // Joueur éliminé
+        participation.isEliminated = true;
         participation.finishedAt = new Date();
-        participation.score = score;
-        
-        logger.info('Mot trouvé!', { 
-          gameId, 
-          userId, 
+
+        logger.info('Joueur éliminé (tentatives épuisées)', {
+          gameId,
+          userId,
           attempts: participation.attempts,
-          time: completionTime,
-          score 
+          maxAttempts: game.maxAttempts,
+          currentWordIndex,
+          wordsFound: participation.wordsFound
         });
+      }
+
+      if (found) {
+        // Mot trouvé !
+        participation.wordsFound += 1;
+
+        // Vérifier s'il reste des mots
+        if (currentWordIndex + 1 < words.length) {
+          // Passer au mot suivant
+          participation.currentWordIndex += 1;
+          participation.attempts = 0; // Réinitialiser les tentatives pour le nouveau mot
+          movedToNextWord = true;
+
+          logger.info('Mot trouvé, passage au suivant', {
+            gameId,
+            userId,
+            wordIndex: currentWordIndex,
+            nextWordIndex: participation.currentWordIndex,
+            wordsFound: participation.wordsFound,
+            totalWords: words.length
+          });
+        } else {
+          // Tous les mots trouvés ! Le joueur a terminé
+          const completionTime = game.startedAt
+            ? Math.floor((Date.now() - game.startedAt.getTime()) / 1000)
+            : 0;
+
+          // Calculer le score basé sur tous les mots
+          score = this.calculateScore(
+            participation.attempts,
+            completionTime,
+            currentWord.length
+          );
+
+          participation.found = true;
+          participation.completionTimeSeconds = completionTime;
+          participation.finishedAt = new Date();
+          participation.score = score;
+
+          logger.info('Tous les mots trouvés!', {
+            gameId,
+            userId,
+            wordsFound: participation.wordsFound,
+            totalTime: completionTime,
+            score
+          });
+        }
       }
 
       await this.participationRepository.save(participation);
@@ -648,24 +738,42 @@ class GameService {
       if (game.gameMode === GameMode.DAILY) {
         const dateStr = game.createdAt.toISOString().split('T')[0];
         // On met à jour les stats uniquement quand le joueur a fini (trouvé ou max attempts)
-        if (found || participation.attempts >= SCORE_CONFIG.MAX_ATTEMPTS) {
+        if (found || participation.attempts >= game.maxAttempts) {
           await wordService.updateDailyWordStats(dateStr, found);
         }
       }
 
       // 11. Vérifier si la partie est terminée
-      await this.checkGameCompletion(gameId);
+      try {
+        logger.info('Avant checkGameCompletion', { gameId });
+        await this.checkGameCompletion(gameId);
+        logger.info('Après checkGameCompletion', { gameId });
+      } catch (error) {
+        logger.error('Erreur dans checkGameCompletion', { gameId, error });
+      }
 
       // 12. Retourner le résultat
-      const attemptsRemaining = SCORE_CONFIG.MAX_ATTEMPTS - participation.attempts;
-      
-      return {
+      const attemptsRemaining = game.maxAttempts - participation.attempts;
+
+      const response = {
         valid: true,
         result: comparison.statuses,
         found,
         attemptsRemaining,
-        score: found ? score : undefined,
+        score: found && !movedToNextWord ? score : undefined,
+        // Informations multi-mots
+        movedToNextWord,
+        currentWordIndex: participation.currentWordIndex,
+        wordsFound: participation.wordsFound,
+        totalWords: words.length,
+        nextWordLength: movedToNextWord && words[participation.currentWordIndex]
+          ? words[participation.currentWordIndex].length
+          : undefined,
       };
+
+      logger.info('[submitGuess] Response:', response);
+
+      return response;
       
     } catch (error) {
       logger.error('Erreur lors de la soumission de la tentative', { 
@@ -763,7 +871,16 @@ class GameService {
    * @param gameId - L'identifiant de la partie
    */
   private async checkGameCompletion(gameId: string): Promise<void> {
+    logger.info('=== DEBUT checkGameCompletion ===', { gameId });
     logger.debug('Vérification de la fin de partie', { gameId });
+
+    // Récupérer la partie
+    logger.info('Recherche de la partie', { gameId });
+    const game = await this.gameRepository.findOne({ where: { id: gameId } });
+    if (!game) {
+      logger.warn('Partie non trouvée', { gameId });
+      return;
+    }
 
     // Récupérer toutes les participations
     const participations = await this.participationRepository.find({
@@ -776,15 +893,28 @@ class GameService {
     }
 
     // Vérifier si tous les joueurs ont terminé
-    const allFinished = participations.every(p => 
-      p.found || p.attempts >= SCORE_CONFIG.MAX_ATTEMPTS
+    // Un joueur a terminé s'il a trouvé tous les mots OU s'il est éliminé
+    logger.info('Vérification participations', {
+      gameId,
+      participations: participations.map(p => ({
+        userId: p.userId,
+        found: p.found,
+        isEliminated: p.isEliminated,
+        wordsFound: p.wordsFound,
+        attempts: p.attempts,
+      })),
+    });
+
+    const allFinished = participations.every(p =>
+      p.found || p.isEliminated
     );
 
     if (!allFinished) {
       logger.debug('Partie non terminée, joueurs en cours', {
         gameId,
         total: participations.length,
-        finished: participations.filter(p => p.found || p.attempts >= SCORE_CONFIG.MAX_ATTEMPTS).length,
+        finished: participations.filter(p => p.found || p.isEliminated).length,
+        active: participations.filter(p => !p.found && !p.isEliminated).length,
       });
       return;
     }

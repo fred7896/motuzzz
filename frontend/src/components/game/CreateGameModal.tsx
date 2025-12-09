@@ -7,7 +7,9 @@ import './CreateGameModal.less';
 const CreateGameModal = () => {
   const navigate = useNavigate();
   const { closeModal, addToast } = useUIStore();
-  const [wordLength, setWordLength] = useState(5);
+  const [wordCount, setWordCount] = useState(3);
+  const [randomLength, setRandomLength] = useState(true);
+  const [fixedWordLength, setFixedWordLength] = useState(5);
   const [maxAttempts, setMaxAttempts] = useState(6);
   const [isPrivate, setIsPrivate] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -17,7 +19,9 @@ const CreateGameModal = () => {
       setIsLoading(true);
       const response = await api.post('/games', {
         mode: 'quick',
-        wordLength,
+        wordCount,
+        randomLength,
+        wordLength: randomLength ? undefined : fixedWordLength,
         maxAttempts,
         isPrivate,
       });
@@ -39,23 +43,53 @@ const CreateGameModal = () => {
       <h2>Créer une partie multijoueur</h2>
 
       <div className="form-group">
-        <label htmlFor="wordLength">Longueur du mot</label>
+        <label htmlFor="wordCount">Nombre de mots à deviner</label>
         <select
-          id="wordLength"
-          value={wordLength}
-          onChange={(e) => setWordLength(Number(e.target.value))}
+          id="wordCount"
+          value={wordCount}
+          onChange={(e) => setWordCount(Number(e.target.value))}
           disabled={isLoading}
         >
-          {[4, 5, 6, 7, 8, 9, 10].map((length) => (
-            <option key={length} value={length}>
-              {length} lettres
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((count) => (
+            <option key={count} value={count}>
+              {count} {count === 1 ? 'mot' : 'mots'}
             </option>
           ))}
         </select>
       </div>
 
+      <div className="form-group checkbox-group">
+        <label>
+          <input
+            type="checkbox"
+            checked={randomLength}
+            onChange={(e) => setRandomLength(e.target.checked)}
+            disabled={isLoading}
+          />
+          <span>Longueur aléatoire (4-10 lettres)</span>
+        </label>
+      </div>
+
+      {!randomLength && (
+        <div className="form-group">
+          <label htmlFor="fixedWordLength">Longueur des mots</label>
+          <select
+            id="fixedWordLength"
+            value={fixedWordLength}
+            onChange={(e) => setFixedWordLength(Number(e.target.value))}
+            disabled={isLoading}
+          >
+            {[4, 5, 6, 7, 8, 9, 10].map((length) => (
+              <option key={length} value={length}>
+                {length} lettres
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="form-group">
-        <label htmlFor="maxAttempts">Nombre de tentatives</label>
+        <label htmlFor="maxAttempts">Nombre de tentatives par mot</label>
         <select
           id="maxAttempts"
           value={maxAttempts}

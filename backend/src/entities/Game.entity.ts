@@ -22,6 +22,16 @@ export class Game {
   @Column({ length: 10 })
   word: string;
 
+  // Nouveau: tableau de mots pour mode multi-mots (JSON)
+  @Column({ name: 'words', type: 'json', nullable: true })
+  words: string[] | null;
+
+  @Column({ name: 'word_count', type: 'int', default: 1 })
+  wordCount: number;
+
+  @Column({ name: 'max_attempts', type: 'int', default: 6 })
+  maxAttempts: number;
+
   @Column({
     type: 'enum',
     enum: GameMode,

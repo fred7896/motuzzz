@@ -25,6 +25,9 @@ export enum SocketEvents {
   PLAYER_JOINED = 'player_joined',
   PLAYER_LEFT = 'player_left',
   PLAYER_PROGRESS = 'player_progress',
+  PLAYER_ELIMINATED = 'player_eliminated',
+  PLAYER_STATUS_CHANGED = 'player_status_changed',
+  GAME_FINISHED = 'game_finished',
 
   // Chat events
   SEND_MESSAGE = 'chat:send',

@@ -28,6 +28,7 @@ interface GameState {
 
   // Word configuration
   wordLength: number;
+  maxAttempts: number;
 
   // Grid state
   grid: GridState;
@@ -43,11 +44,17 @@ interface GameState {
   // Game progress
   isGameOver: boolean;
   isWinner: boolean;
-  
+  isEliminated: boolean;
+
+  // Multi-word progress
+  wordsFound: number;
+  totalWords: number;
+  currentWordIndex: number;
+
   // Loading & errors
   isLoading: boolean;
   error: string | null;
-  
+
   // Animation states
   isRevealing: boolean;
   revealingRow: number | null;
@@ -56,7 +63,7 @@ interface GameState {
 // Game actions interface
 interface GameActions {
   // Game management
-  initGame: (mode: GameMode, gameId?: string, wordLength?: number) => void;
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number) => void;
   setGame: (game: Game) => void;
   resetGame: () => void;
   endGame: (won: boolean) => void;
@@ -83,9 +90,9 @@ interface GameActions {
 // Combined store type
 type GameStore = GameState & GameActions;
 
-// Create empty grid with dynamic word length
-const createEmptyGrid = (wordLength: number = DEFAULT_WORD_LENGTH): GridState => ({
-  rows: Array(MAX_ATTEMPTS)
+// Create empty grid with dynamic word length and max attempts
+const createEmptyGrid = (wordLength: number = DEFAULT_WORD_LENGTH, maxAttempts: number = MAX_ATTEMPTS): GridState => ({
+  rows: Array(maxAttempts)
     .fill(null)
     .map(() => ({
       tiles: Array(wordLength)
@@ -117,6 +124,7 @@ const initialState: GameState = {
   mode: null,
   status: 'waiting',
   wordLength: DEFAULT_WORD_LENGTH,
+  maxAttempts: MAX_ATTEMPTS,
   grid: createEmptyGrid(),
   keyboard: createEmptyKeyboard(),
   targetWord: null,
@@ -124,6 +132,10 @@ const initialState: GameState = {
   attempts: [],
   isGameOver: false,
   isWinner: false,
+  isEliminated: false,
+  wordsFound: 0,
+  totalWords: 1,
+  currentWordIndex: 0,
   isLoading: false,
   error: null,
   isRevealing: false,
@@ -137,13 +149,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   /**
    * Initialize a new game
    */
-  initGame: (mode: GameMode, gameId?: string, wordLength?: number) => {
-    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength);
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number) => {
+    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength, 'maxAttempts:', maxAttempts);
     // Generate target word for practice mode
     // For daily mode, word will be set later after fetching from backend
     const targetWord = mode === 'practice' ? practiceService.generateRandomWord(wordLength) : null;
     const finalWordLength = wordLength || targetWord?.length || DEFAULT_WORD_LENGTH;
-    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength);
+    const finalMaxAttempts = maxAttempts || MAX_ATTEMPTS;
+    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength, 'finalMaxAttempts:', finalMaxAttempts);
 
     set({
       ...initialState,
@@ -151,8 +164,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       gameId: gameId || null,
       targetWord,
       wordLength: finalWordLength,
+      maxAttempts: finalMaxAttempts,
       status: (mode === 'practice' || mode === 'daily') ? 'in_progress' : 'waiting',
-      grid: createEmptyGrid(finalWordLength),
+      grid: createEmptyGrid(finalWordLength, finalMaxAttempts),
       keyboard: createEmptyKeyboard(),
     });
   },
@@ -173,9 +187,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Reset game to initial state
    */
   resetGame: () => {
+    const { wordLength, maxAttempts } = get();
     set({
       ...initialState,
-      grid: createEmptyGrid(),
+      wordLength,
+      maxAttempts,
+      grid: createEmptyGrid(wordLength, maxAttempts),
       keyboard: createEmptyKeyboard(),
     });
   },
@@ -335,7 +352,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     
     // Check for win
     const isWin = result.every((r) => r.state === 'correct');
-    const isLoss = !isWin && newGrid.currentRow >= MAX_ATTEMPTS;
+    const { maxAttempts } = get();
+    const isLoss = !isWin && newGrid.currentRow >= maxAttempts;
     
     set({
       grid: newGrid,
