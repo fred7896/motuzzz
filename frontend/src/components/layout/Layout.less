@@ -127,8 +127,11 @@
     font-size: @font-size-sm;
 
     .mobile({
-    display: none;
-  });
+        display: none;
+    });
+    .dark-mode({
+        color: @color-primary-hover;
+    });
 }
 
 .header-auth {
@@ -166,4 +169,17 @@
             }
         }
     }
+}
+
+.play-again-button {
+    .button-primary();
+    padding: @spacing-xs @spacing-sm;
+    font-size: @font-size-sm;
+}
+
+.main-content {
+    background-color: @bg-tusmo;
+    .dark-mode({
+        background-color: @bg-dark-primary;
+    });
 }

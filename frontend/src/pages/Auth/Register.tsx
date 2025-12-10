@@ -54,8 +54,8 @@ const Register = () => {
   return (
     <div className="auth-page">
       <div className="auth-container">
-        <h1 className="auth-title">Create Account</h1>
-        <p className="auth-subtitle">Join the multiplayer Wordle community</p>
+        <h1 className="auth-title">Créer un Compte</h1>
+        <p className="auth-subtitle">Rejoindre le multijoueur</p>
 
         {allErrors.length > 0 && (
           <div className="auth-error">
@@ -67,13 +67,13 @@ const Register = () => {
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">Pseudo</label>
             <input
               type="text"
               id="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Choose a username"
+              placeholder="Choisir un pseudo"
               required
               disabled={isLoading}
             />
@@ -86,33 +86,33 @@ const Register = () => {
               id="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
+              placeholder="Entrer votre email"
               required
               disabled={isLoading}
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Mot de passe</label>
             <input
               type="password"
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a password"
+              placeholder="Créer un mot de passe"
               required
               disabled={isLoading}
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">Confirmer le mot de passe</label>
             <input
               type="password"
               id="confirmPassword"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your password"
+              placeholder="Confirmer votre mot de passe"
               required
               disabled={isLoading}
             />
@@ -123,14 +123,14 @@ const Register = () => {
             className="auth-submit-button"
             disabled={isLoading}
           >
-            {isLoading ? 'Creating account...' : 'Sign Up'}
+            {isLoading ? 'Creation en cours...' : "S'inscrire"}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            Already have an account?{' '}
-            <Link to="/login">Sign in</Link>
+            Vous avez déjà un compte ?{' '}
+            <Link to="/login">Se connecter</Link>
           </p>
         </div>
       </div>

@@ -23,7 +23,7 @@ const Header = () => {
         <nav className="header-nav">
           <Link to="/" className="nav-link">Home</Link>
           <Link to="/game" className="nav-link">Jouer</Link>
-          <Link to="/leaderboard" className="nav-link">Classement</Link>
+          {/* <Link to="/leaderboard" className="nav-link">Classement</Link> */}
         </nav>
       </div>
 

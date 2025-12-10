@@ -14,6 +14,7 @@
     font-size: @font-size-3xl;
     font-weight: @font-weight-bold;
     margin-bottom: @spacing-sm;
+    color: @bg-primary;
 
     .mobile({
     font-size: @font-size-2xl;
@@ -107,6 +108,7 @@
 
     &.leaderboard-button {
         .button-outline();
+        background-color: white;
     }
 }
 
@@ -150,6 +152,7 @@
 }
 
 .user-stats-preview {
+    display: none; //temporaire
     width: 100%;
     max-width: @container-max-width;
     padding: @spacing-lg;

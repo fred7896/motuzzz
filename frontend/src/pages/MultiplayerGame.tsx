@@ -7,7 +7,8 @@ import GameLobby from '@/components/game/GameLobby';
 import Countdown from '@/components/game/Countdown';
 import Grid from '@/components/game/Grid';
 import Keyboard from '@/components/game/Keyboard';
-import { Game as GameType, Player, GameStatus } from '@/types';
+import MiniGrid from '@/components/game/MiniGrid';
+import { Game as GameType, Player } from '@/types';
 import { useGame } from '@/hooks/useGame';
 import { useGameStore } from '@/store/gameStore';
 import './Game.less';
@@ -25,6 +26,13 @@ const MultiplayerGame = () => {
   const [error, setError] = useState<string | null>(null);
   const [gameRankings, setGameRankings] = useState<any[] | null>(null);
   const [finalWord, setFinalWord] = useState<string | null>(null);
+  const [otherPlayersProgress, setOtherPlayersProgress] = useState<Map<string, {
+    username: string;
+    attempts: number;
+    found: boolean;
+    currentWordIndex: number;
+    allResults: Array<Array<'correct' | 'present' | 'absent'>>; // Tous les résultats de toutes les tentatives
+  }>>(new Map());
 
   const {
     grid,
@@ -35,7 +43,7 @@ const MultiplayerGame = () => {
   } = useGame(gameId);
 
   // Get multi-word progress and elimination status from store
-  const { wordsFound, totalWords, isEliminated } = useGameStore();
+  const { wordsFound, totalWords, isEliminated, previousWordsHistory, wordLength, maxAttempts } = useGameStore();
 
   // Load game data
   useEffect(() => {
@@ -169,12 +177,74 @@ const MultiplayerGame = () => {
     };
 
     const handleGameFinished = (data: { rankings: any[]; word?: string }) => {
-      console.log('[MultiplayerGame] Game finished:', data);
+      console.log('[MultiplayerGame] Game finished event received:', data);
       console.log('[MultiplayerGame] Rankings received:', data.rankings);
+      console.log('[MultiplayerGame] Current phase:', gamePhase);
+      console.log('[MultiplayerGame] isEliminated:', isEliminated);
+
+      // Save final word to history if eliminated and still on current word
+      const { isEliminated: storeEliminated, isGameOver } = useGameStore.getState();
+      if (storeEliminated && !isGameOver) {
+        console.log('[MultiplayerGame] Saving eliminated player final state to history');
+        const { saveCurrentWordToHistory } = useGameStore.getState();
+        saveCurrentWordToHistory(false); // Player was eliminated
+      }
+
+      // Deduplicate rankings by userId (keep first occurrence)
+      const uniqueRankings = data.rankings.reduce((acc: any[], ranking: any) => {
+        if (!acc.find(r => r.userId === ranking.userId)) {
+          acc.push(ranking);
+        }
+        return acc;
+      }, []);
+
+      console.log('[MultiplayerGame] Rankings after deduplication:', uniqueRankings);
+
       setGamePhase('finished');
       // Store rankings and final word in separate states
-      setGameRankings(data.rankings);
+      setGameRankings(uniqueRankings);
       setFinalWord(data.word || null);
+    };
+
+    const handlePlayerProgress = (data: {
+      userId: string;
+      username: string;
+      attempts: number;
+      found: boolean;
+      currentWordIndex?: number;
+      lastGuessResult?: Array<'correct' | 'present' | 'absent'>;
+    }) => {
+      console.log('[MultiplayerGame] Player progress:', data);
+
+      // Ne pas afficher notre propre progression
+      if (data.userId === user?.id) return;
+
+      setOtherPlayersProgress(prev => {
+        const newMap = new Map(prev);
+        const existingPlayer = prev.get(data.userId);
+
+        // Accumuler tous les résultats des tentatives
+        const allResults = existingPlayer?.allResults || [];
+        if (data.lastGuessResult && data.lastGuessResult.length > 0) {
+          // Ajouter le nouveau résultat seulement s'il est différent du dernier
+          const lastResult = allResults[allResults.length - 1];
+          const isDifferent = !lastResult ||
+            JSON.stringify(lastResult) !== JSON.stringify(data.lastGuessResult);
+
+          if (isDifferent) {
+            allResults.push(data.lastGuessResult);
+          }
+        }
+
+        newMap.set(data.userId, {
+          username: data.username,
+          attempts: data.attempts,
+          found: data.found,
+          currentWordIndex: data.currentWordIndex ?? 0,
+          allResults: allResults,
+        });
+        return newMap;
+      });
     };
 
     // Subscribe to events
@@ -184,6 +254,7 @@ const MultiplayerGame = () => {
       socket.on('game_starting', handleGameStarting);
       socket.on('game_started', handleGameStarted);
       socket.on('game_finished', handleGameFinished);
+      socket.on('player_progress', handlePlayerProgress);
     }
 
     return () => {
@@ -193,6 +264,7 @@ const MultiplayerGame = () => {
         socket.off('game_starting', handleGameStarting);
         socket.off('game_started', handleGameStarted);
         socket.off('game_finished', handleGameFinished);
+        socket.off('player_progress', handlePlayerProgress);
       }
     };
   }, [socket, gameId, startGame, emit]);
@@ -272,6 +344,9 @@ const MultiplayerGame = () => {
   }
 
   if (gamePhase === 'playing') {
+    // Debug logs
+    console.log('[MultiplayerGame] Playing phase - totalWords:', totalWords, 'wordsFound:', wordsFound, 'previousWordsHistory:', previousWordsHistory);
+
     return (
       <div className="game-page">
         <div className="game-header">
@@ -291,22 +366,90 @@ const MultiplayerGame = () => {
           </div>
         )}
 
-        <div className="game-board">
-          <Grid grid={grid} isRevealing={isRevealing} />
+        <div className="game-content-with-history">
+          {/* History panel - always visible in multi-word games */}
+          {totalWords > 1 && (
+            <div className="history-panel">
+              <div className="history-panel__title">Historique des mots</div>
+              <div className="history-panel__grids">
+                {previousWordsHistory.length > 0 ? (
+                  previousWordsHistory.map((wordHistory, index) => (
+                    <MiniGrid
+                      key={index}
+                      guesses={wordHistory.guesses}
+                      results={wordHistory.results}
+                      wordLength={wordHistory.wordLength}
+                      maxAttempts={maxAttempts}
+                      label={`Mot ${index + 1}${wordHistory.found ? ' ✓' : ' ✗'}`}
+                    />
+                  ))
+                ) : (
+                  <div className="history-panel__empty">
+                    En attente de l'historique...
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Main game area */}
+          <div className="game-main-area">
+            <div className="game-board">
+              <Grid grid={grid} isRevealing={isRevealing} />
+            </div>
+
+            {!isEliminated && (
+              <div className="game-keyboard">
+                <Keyboard keyboard={keyboard} onKeyClick={handleKeyClick} />
+              </div>
+            )}
+
+            {isEliminated && (
+              <div className="spectator-info">
+                <p>La partie continue pour les autres joueurs</p>
+                <p>Nombre de joueurs actifs : {Array.from(otherPlayersProgress.values()).filter(p => !p.found).length}</p>
+
+                {/* Affichage des grilles des autres joueurs */}
+                {otherPlayersProgress.size > 0 && (
+                  <div className="other-players-grids">
+                    {Array.from(otherPlayersProgress.entries()).map(([userId, playerData]) => {
+                      // Créer des guesses VIDES (espaces invisibles) pour visualiser uniquement les couleurs
+                      const emptyGuesses = Array.from(
+                        { length: playerData.allResults.length },
+                        () => ' '.repeat(wordLength)
+                      );
+
+                      // Utiliser les VRAIES couleurs reçues du backend
+                      const realResults = playerData.allResults;
+
+                      // Créer le label avec nom du joueur et numéro du mot
+                      const label = totalWords > 1
+                        ? `${playerData.username} - Mot ${playerData.currentWordIndex + 1}/${totalWords}`
+                        : playerData.username;
+
+                      return (
+                        <div key={userId} className="other-player-grid-container">
+                          <div className="other-player-info">
+                            <span className="other-player-status">
+                              {playerData.found ? '✓ Trouvé' : `${playerData.attempts} essai${playerData.attempts > 1 ? 's' : ''}`}
+                            </span>
+                          </div>
+                          <MiniGrid
+                            guesses={emptyGuesses}
+                            results={realResults}
+                            wordLength={wordLength}
+                            maxAttempts={maxAttempts}
+                            label={label}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-
-        {!isEliminated && (
-          <div className="game-keyboard">
-            <Keyboard keyboard={keyboard} onKeyClick={handleKeyClick} />
-          </div>
-        )}
-
-        {isEliminated && (
-          <div className="spectator-info">
-            <p>La partie continue pour les autres joueurs</p>
-            <p>Nombre de joueurs actifs : {players.filter(p => p.id !== user?.id).length}</p>
-          </div>
-        )}
       </div>
     );
   }
@@ -318,63 +461,84 @@ const MultiplayerGame = () => {
 
     return (
       <div className="game-page game-finished">
-        <div className="results-container">
-          <h2>Partie terminée</h2>
-
-          {finalWord && (
-            <div className="final-word">
-              <span className="label">Mot final :</span>
-              <span className="word">{finalWord}</span>
-            </div>
-          )}
-
-          {gameRankings && gameRankings.length > 0 && (
-            <div className="rankings">
-              <h3>Classement</h3>
-              <div className="rankings-list">
-                {gameRankings.map((ranking: any, index: number) => {
-                  const isCurrentUser = ranking.userId === user?.id;
-                  const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : '';
-
-                  return (
-                    <div
-                      key={ranking.userId}
-                      className={`ranking-item ${isCurrentUser ? 'current-user' : ''} ${rankClass}`}
-                    >
-                      <div className="rank">
-                        {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
-                      </div>
-                      <div className="player-info">
-                        <div className="username">
-                          {ranking.username}
-                          {isCurrentUser && <span className="you-badge">Vous</span>}
-                        </div>
-                        <div className="stats">
-                          <span className={`status ${ranking.found ? 'found' : 'eliminated'}`}>
-                            {ranking.found ? 'Trouvé' : 'Éliminé'}
-                          </span>
-                          {ranking.found && (
-                            <>
-                              <span className="attempts">{ranking.attempts} essais</span>
-                              <span className="score">{ranking.score} pts</span>
-                              {ranking.completionTime && (
-                                <span className="time">⏱️ {Math.round(ranking.completionTime)}s</span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+        <div className="game-content-with-history">
+          {/* History panel - also visible when game is finished */}
+          {totalWords > 1 && previousWordsHistory.length > 0 && (
+            <div className="history-panel">
+              <div className="history-panel__title">Historique des mots</div>
+              <div className="history-panel__grids">
+                {previousWordsHistory.map((wordHistory, index) => (
+                  <MiniGrid
+                    key={index}
+                    guesses={wordHistory.guesses}
+                    results={wordHistory.results}
+                    wordLength={wordHistory.wordLength}
+                    maxAttempts={maxAttempts}
+                    label={`Mot ${index + 1}${wordHistory.found ? ' ✓' : ' ✗'}`}
+                  />
+                ))}
               </div>
             </div>
           )}
 
-          <div className="actions">
-            <button className="btn-primary" onClick={() => window.location.href = '/'}>
-              Retour à l'accueil
-            </button>
+          <div className="results-container">
+            <h2>Partie terminée</h2>
+
+            {finalWord && (
+              <div className="final-word">
+                <span className="label">Mot final :</span>
+                <span className="word">{finalWord}</span>
+              </div>
+            )}
+
+            {gameRankings && gameRankings.length > 0 && (
+              <div className="rankings">
+                <h3>Classement</h3>
+                <div className="rankings-list">
+                  {gameRankings.map((ranking: any, index: number) => {
+                    const isCurrentUser = ranking.userId === user?.id;
+                    const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : '';
+
+                    return (
+                      <div
+                        key={`${ranking.userId}-${index}`}
+                        className={`ranking-item ${isCurrentUser ? 'current-user' : ''} ${rankClass}`}
+                      >
+                        <div className="rank">
+                          {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
+                        </div>
+                        <div className="player-info">
+                          <div className="username">
+                            {ranking.username}
+                            {isCurrentUser && <span className="you-badge">Vous</span>}
+                          </div>
+                          <div className="stats">
+                            <span className={`status ${ranking.found ? 'found' : 'eliminated'}`}>
+                              {ranking.found ? 'Trouvé' : 'Éliminé'}
+                            </span>
+                            {ranking.found && (
+                              <>
+                                <span className="attempts">{ranking.attempts} essais</span>
+                                <span className="score">{ranking.score} pts</span>
+                                {ranking.completionTime && (
+                                  <span className="time">⏱️ {Math.round(ranking.completionTime)}s</span>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="actions">
+              <button className="btn-primary" onClick={() => window.location.href = '/'}>
+                Retour à l'accueil
+              </button>
+            </div>
           </div>
         </div>
       </div>

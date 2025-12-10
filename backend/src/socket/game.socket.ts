@@ -444,12 +444,14 @@ export default function gameSocketHandler(
         // Récupérer la participation pour le nombre de tentatives
         const participation = await gameService.getParticipation(gameId, user.id);
 
-        // Notifier les autres joueurs de la progression (sans révéler les lettres)
+        // Notifier les autres joueurs de la progression (AVEC les résultats mais SANS les lettres)
         socket.to(getRoom(gameId)).emit('player_progress', {
           userId: user.id,
           username: user.username,
           attempts: participation?.attempts ?? 0,
           found: result.found ?? false,
+          currentWordIndex: participation?.currentWordIndex ?? 0,
+          lastGuessResult: result.result, // Inclure les couleurs (correct/present/absent)
         });
 
         logger.info('Tentative soumise', {

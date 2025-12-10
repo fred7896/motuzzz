@@ -22,8 +22,8 @@ const Login = () => {
   return (
     <div className="auth-page">
       <div className="auth-container">
-        <h1 className="auth-title">Welcome Back</h1>
-        <p className="auth-subtitle">Sign in to continue playing</p>
+        <h1 className="auth-title">Se connecter</h1>
+        <p className="auth-subtitle">pour jouer</p>
 
         {error && (
           <div className="auth-error">
@@ -33,26 +33,26 @@ const Login = () => {
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="emailOrUsername">Email or Username</label>
+            <label htmlFor="emailOrUsername">Email ou Pseudo</label>
             <input
               type="text"
               id="emailOrUsername"
               value={emailOrUsername}
               onChange={(e) => setEmailOrUsername(e.target.value)}
-              placeholder="Enter your email or username"
+              placeholder="Entrer votre email ou pseudo"
               required
               disabled={isLoading}
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Mot de passe</label>
             <input
               type="password"
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder="Entrer votre mot de passe"
               required
               disabled={isLoading}
             />
@@ -63,17 +63,17 @@ const Login = () => {
             className="auth-submit-button"
             disabled={isLoading}
           >
-            {isLoading ? 'Signing in...' : 'Sign In'}
+            {isLoading ? 'Connexion en cours' : 'Connectez-vous'}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            <Link to="/forgot-password">Forgot Password?</Link>
+            <Link to="/forgot-password">Mot de passe oublié ?</Link>
           </p>
           <p>
-            Don't have an account?{' '}
-            <Link to="/register">Sign up</Link>
+            Vous n'avez pas de compte ?{' '}
+            <Link to="/register">S'inscrire</Link>
           </p>
         </div>
       </div>

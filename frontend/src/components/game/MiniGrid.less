@@ -1,0 +1,63 @@
+.mini-grid {
+  background: var(--background-secondary);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-color: var(--color-primary);
+  }
+
+  &__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &__row {
+    display: grid;
+    gap: 3px;
+
+    &--empty {
+      opacity: 0.3;
+    }
+  }
+
+  // Smaller tiles for mini grid
+  .tile {
+    width: 28px;
+    height: 28px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-width: 1px;
+  }
+}
+
+// Responsive design for smaller screens
+@media (max-width: 768px) {
+  .mini-grid {
+    padding: 8px;
+
+    .tile {
+      width: 24px;
+      height: 24px;
+      font-size: 0.75rem;
+    }
+  }
+}

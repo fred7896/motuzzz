@@ -93,7 +93,7 @@ const Home = () => {
           </div>
         ) : (
           <div className="auth-prompt">
-            <p>Inscris-toi pour jouer au multi et suivre tes stats</p>
+            <p>Inscris-toi pour jouer en multi </p>
             <div className="auth-buttons">
               <button 
                 className="auth-button login"

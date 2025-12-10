@@ -57,7 +57,14 @@ export interface ServerToClientEvents {
   player_ready_update: (data: { userId: string; username: string }) => void;
   game_starting: (data: { countdown: number }) => void;
   game_started: (data: { startTime: string }) => void;
-  player_progress: (data: { userId: string; username: string; attempts: number; found: boolean }) => void;
+  player_progress: (data: {
+    userId: string;
+    username: string;
+    attempts: number;
+    found: boolean;
+    currentWordIndex: number;
+    lastGuessResult: Array<'correct' | 'present' | 'absent'>;
+  }) => void;
   game_finished: (data: { rankings: any[]; word: string }) => void;
   
   // Événements de chat

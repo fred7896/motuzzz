@@ -90,14 +90,14 @@ const GameLobby = ({ game, players, onStartGame }: GameLobbyProps) => {
               onClick={handleCopyLink}
               title="Copier le lien"
             >
-              {copied ? '✓ Copié' : '📋 Copier'}
+              {copied ? '✓ Copié' : 'Copier'}
             </button>
             <button
               className="btn-share"
               onClick={handleShareClick}
               title="Partager"
             >
-              📤 Partager
+              Partager
             </button>
           </div>
         </div>

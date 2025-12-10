@@ -215,6 +215,10 @@ export const useGame = (gameId?: string) => {
             if (response.data.movedToNextWord) {
               const { wordsFound, totalWords, nextWordLength } = response.data;
 
+              // Save current word state to history before resetting
+              const { saveCurrentWordToHistory } = useGameStore.getState();
+              saveCurrentWordToHistory(true); // true = word was found
+
               // Update multi-word progress in store
               useGameStore.setState({
                 wordsFound,
@@ -240,6 +244,10 @@ export const useGame = (gameId?: string) => {
             }
             // Check if eliminated
             else if (response.data.attemptsRemaining === 0) {
+              // Save current word state to history (not found)
+              const { saveCurrentWordToHistory } = useGameStore.getState();
+              saveCurrentWordToHistory(false); // false = word was not found
+
               // Mark player as eliminated in store
               useGameStore.setState({ isEliminated: true });
               addToast('Vous avez été éliminé. Vous pouvez observer les autres joueurs.', 'info');

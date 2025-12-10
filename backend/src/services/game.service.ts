@@ -883,14 +883,37 @@ class GameService {
     }
 
     // Récupérer toutes les participations
-    const participations = await this.participationRepository.find({
+    const allParticipations = await this.participationRepository.find({
       where: { gameId }
     });
 
-    if (participations.length === 0) {
+    if (allParticipations.length === 0) {
       logger.warn('Aucune participation trouvée pour la partie', { gameId });
       return;
     }
+
+    // Dédupliquer les participations par userId (garder la plus récente/avancée)
+    const participationsMap = new Map<string, any>();
+    allParticipations.forEach(p => {
+      const existing = participationsMap.get(p.userId);
+      if (!existing) {
+        participationsMap.set(p.userId, p);
+      } else {
+        // Garder la participation la plus avancée (plus de mots trouvés ou plus de tentatives)
+        if (p.wordsFound > existing.wordsFound ||
+            (p.wordsFound === existing.wordsFound && p.attempts > existing.attempts)) {
+          participationsMap.set(p.userId, p);
+        }
+      }
+    });
+
+    const participations = Array.from(participationsMap.values());
+
+    logger.info('Participations après déduplication', {
+      gameId,
+      avant: allParticipations.length,
+      après: participations.length,
+    });
 
     // Vérifier si tous les joueurs ont terminé
     // Un joueur a terminé s'il a trouvé tous les mots OU s'il est éliminé

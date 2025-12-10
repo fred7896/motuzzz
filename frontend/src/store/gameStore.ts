@@ -2,11 +2,8 @@ import { create } from 'zustand';
 import {
   Game,
   GameMode,
-  GameStatus,
   GridState,
   KeyboardState,
-  Tile,
-  TileRow,
   TileState,
   KeyState,
   Attempt,
@@ -24,7 +21,7 @@ interface GameState {
   currentGame: Game | null;
   gameId: string | null;
   mode: GameMode | null;
-  status: GameStatus;
+  status: 'waiting' | 'in_progress' | 'completed' | 'cancelled';
 
   // Word configuration
   wordLength: number;
@@ -50,6 +47,15 @@ interface GameState {
   wordsFound: number;
   totalWords: number;
   currentWordIndex: number;
+
+  // Previous words history (for multi-word games)
+  previousWordsHistory: Array<{
+    wordIndex: number;
+    guesses: string[];
+    results: Array<Array<'correct' | 'present' | 'absent'>>;
+    wordLength: number;
+    found: boolean;
+  }>;
 
   // Loading & errors
   isLoading: boolean;
@@ -81,6 +87,10 @@ interface GameActions {
   // Animation
   setRevealing: (revealing: boolean, row?: number) => void;
   
+  // Multi-word management
+  saveCurrentWordToHistory: (found: boolean) => void;
+  clearHistory: () => void;
+
   // Loading & errors
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -136,6 +146,7 @@ const initialState: GameState = {
   wordsFound: 0,
   totalWords: 1,
   currentWordIndex: 0,
+  previousWordsHistory: [],
   isLoading: false,
   error: null,
   isRevealing: false,
@@ -419,6 +430,52 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    */
   clearError: () => {
     set({ error: null });
+  },
+
+  /**
+   * Save current word state to history (when moving to next word)
+   */
+  saveCurrentWordToHistory: (found: boolean) => {
+    const { grid, currentWordIndex, wordLength, previousWordsHistory } = get();
+
+    // Extract guesses and results from current grid
+    const guesses: string[] = [];
+    const results: Array<Array<'correct' | 'present' | 'absent'>> = [];
+
+    grid.rows.forEach(row => {
+      if (row.submitted) {
+        const guess = row.tiles.map(t => t.letter).join('');
+        const result = row.tiles.map(t => {
+          if (t.state === 'correct') return 'correct';
+          if (t.state === 'present') return 'present';
+          return 'absent';
+        }) as Array<'correct' | 'present' | 'absent'>;
+
+        guesses.push(guess);
+        results.push(result);
+      }
+    });
+
+    // Add to history
+    const newHistory = [
+      ...previousWordsHistory,
+      {
+        wordIndex: currentWordIndex,
+        guesses,
+        results,
+        wordLength,
+        found,
+      }
+    ];
+
+    set({ previousWordsHistory: newHistory });
+  },
+
+  /**
+   * Clear history
+   */
+  clearHistory: () => {
+    set({ previousWordsHistory: [] });
   },
 }));
 
