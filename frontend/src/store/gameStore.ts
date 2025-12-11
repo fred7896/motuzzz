@@ -26,18 +26,19 @@ interface GameState {
   // Word configuration
   wordLength: number;
   maxAttempts: number;
+  firstLetter: string | null;
 
   // Grid state
   grid: GridState;
-  
+
   // Keyboard state
   keyboard: KeyboardState;
-  
+
   // Word & guessing
   targetWord: string | null;
   currentGuess: string;
   attempts: Attempt[];
-  
+
   // Game progress
   isGameOver: boolean;
   isWinner: boolean;
@@ -69,7 +70,7 @@ interface GameState {
 // Game actions interface
 interface GameActions {
   // Game management
-  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number) => void;
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number, firstLetter?: string) => void;
   setGame: (game: Game) => void;
   resetGame: () => void;
   endGame: (won: boolean) => void;
@@ -101,21 +102,31 @@ interface GameActions {
 type GameStore = GameState & GameActions;
 
 // Create empty grid with dynamic word length and max attempts
-const createEmptyGrid = (wordLength: number = DEFAULT_WORD_LENGTH, maxAttempts: number = MAX_ATTEMPTS): GridState => ({
+const createEmptyGrid = (wordLength: number = DEFAULT_WORD_LENGTH, maxAttempts: number = MAX_ATTEMPTS, firstLetter?: string): GridState => ({
   rows: Array(maxAttempts)
     .fill(null)
-    .map(() => ({
+    .map((_, rowIndex) => ({
       tiles: Array(wordLength)
         .fill(null)
-        .map(() => ({
-          letter: '',
-          state: 'empty' as TileState,
-          isAnimating: false,
-        })),
+        .map((_, tileIndex) => {
+          // Pre-fill the first letter of the first row if provided
+          if (rowIndex === 0 && tileIndex === 0 && firstLetter) {
+            return {
+              letter: firstLetter.toUpperCase(),
+              state: 'filled' as TileState,
+              isAnimating: false,
+            };
+          }
+          return {
+            letter: '',
+            state: 'empty' as TileState,
+            isAnimating: false,
+          };
+        }),
       submitted: false,
     })),
   currentRow: 0,
-  currentTile: 0,
+  currentTile: firstLetter ? 1 : 0, // Start at position 1 if first letter is pre-filled
 });
 
 // Create empty keyboard
@@ -135,6 +146,7 @@ const initialState: GameState = {
   status: 'waiting',
   wordLength: DEFAULT_WORD_LENGTH,
   maxAttempts: MAX_ATTEMPTS,
+  firstLetter: null,
   grid: createEmptyGrid(),
   keyboard: createEmptyKeyboard(),
   targetWord: null,
@@ -160,14 +172,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   /**
    * Initialize a new game
    */
-  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number) => {
-    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength, 'maxAttempts:', maxAttempts);
+  initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number, firstLetter?: string) => {
+    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
     // Generate target word for practice mode
     // For daily mode, word will be set later after fetching from backend
     const targetWord = mode === 'practice' ? practiceService.generateRandomWord(wordLength) : null;
     const finalWordLength = wordLength || targetWord?.length || DEFAULT_WORD_LENGTH;
     const finalMaxAttempts = maxAttempts || MAX_ATTEMPTS;
-    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength, 'finalMaxAttempts:', finalMaxAttempts);
+    const finalFirstLetter = firstLetter || (targetWord ? targetWord[0] : null);
+    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength, 'finalMaxAttempts:', finalMaxAttempts, 'finalFirstLetter:', finalFirstLetter);
 
     set({
       ...initialState,
@@ -176,9 +189,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       targetWord,
       wordLength: finalWordLength,
       maxAttempts: finalMaxAttempts,
+      firstLetter: finalFirstLetter,
       status: (mode === 'practice' || mode === 'daily') ? 'in_progress' : 'waiting',
-      grid: createEmptyGrid(finalWordLength, finalMaxAttempts),
+      grid: createEmptyGrid(finalWordLength, finalMaxAttempts, finalFirstLetter || undefined),
       keyboard: createEmptyKeyboard(),
+      currentGuess: finalFirstLetter || '',
     });
   },
 
@@ -198,13 +213,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Reset game to initial state
    */
   resetGame: () => {
-    const { wordLength, maxAttempts } = get();
+    const { wordLength, maxAttempts, firstLetter } = get();
     set({
       ...initialState,
       wordLength,
       maxAttempts,
-      grid: createEmptyGrid(wordLength, maxAttempts),
+      firstLetter,
+      grid: createEmptyGrid(wordLength, maxAttempts, firstLetter || undefined),
       keyboard: createEmptyKeyboard(),
+      currentGuess: firstLetter || '',
     });
   },
 

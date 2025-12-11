@@ -72,14 +72,15 @@ const MultiplayerGame = () => {
         // Determine initial phase based on game status
         if (gameData.status === 'waiting') {
           setGamePhase('lobby');
-        } else if (gameData.status === 'in_progress') {
+        } else if (gameData.status === 'active') {
           setGamePhase('playing');
-          // Get word length and max attempts from game
+          // Get word length, max attempts, and first letter from game
           const wordLength = gameData.wordLength || 5;
           const maxAttempts = gameData.maxAttempts || 6;
-          console.log('[MultiplayerGame] Game in progress, starting with wordLength:', wordLength, 'maxAttempts:', maxAttempts);
-          startGame('multiplayer', gameId, wordLength, maxAttempts);
-        } else if (gameData.status === 'completed') {
+          const firstLetter = gameData.firstLetter;
+          console.log('[MultiplayerGame] Game active, starting with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
+          startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+        } else if (gameData.status === 'finished') {
           setGamePhase('finished');
         }
       } catch (err: any) {
@@ -165,14 +166,15 @@ const MultiplayerGame = () => {
       setGamePhase('countdown');
     };
 
-    const handleGameStarted = (data?: { wordLength?: number; maxAttempts?: number }) => {
+    const handleGameStarted = (data?: { wordLength?: number; maxAttempts?: number; firstLetter?: string }) => {
       setGamePhase('playing');
       if (gameId) {
         // Use word length from event data, or from game object, or default to 5
         const wordLength = data?.wordLength || game?.wordLength || 5;
         const maxAttempts = data?.maxAttempts || game?.maxAttempts || 6;
-        console.log('[MultiplayerGame] Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts);
-        startGame('multiplayer', gameId, wordLength, maxAttempts);
+        const firstLetter = data?.firstLetter;
+        console.log('[MultiplayerGame] Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
+        startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
       }
     };
 
@@ -291,14 +293,9 @@ const MultiplayerGame = () => {
 
   // Handle countdown complete
   const handleCountdownComplete = () => {
-    setGamePhase('playing');
-    if (gameId && game) {
-      const wordLength = game.wordLength || 5;
-      const maxAttempts = game.maxAttempts || 6;
-      console.log('[MultiplayerGame] handleCountdownComplete - game:', game);
-      console.log('[MultiplayerGame] handleCountdownComplete - wordLength:', wordLength, 'maxAttempts:', maxAttempts);
-      startGame('multiplayer', gameId, wordLength, maxAttempts);
-    }
+    // Note: This callback is typically not used because handleGameStarted already sets playing phase
+    // But keeping it for backwards compatibility
+    console.log('[MultiplayerGame] handleCountdownComplete - this should not be called, game_started should handle it');
   };
 
   // Handle keyboard click

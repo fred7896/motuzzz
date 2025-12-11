@@ -15,6 +15,7 @@ export interface DailyWordInfo {
   date: string;
   difficulty: 'easy' | 'medium' | 'hard';
   wordLength: number;
+  firstLetter: string;
 }
 
 export interface DailyGuessResult {

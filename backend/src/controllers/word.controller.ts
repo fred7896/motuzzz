@@ -24,7 +24,7 @@ export class WordController {
         return;
       }
 
-      // Return only the word (not revealing it, just confirming it exists)
+      // Return word info including first letter as a hint
       res.status(200).json({
         success: true,
         data: {
@@ -32,6 +32,7 @@ export class WordController {
           difficulty: dailyWord.difficulty,
           // Don't send the actual word! Frontend will validate locally
           wordLength: dailyWord.word.length,
+          firstLetter: dailyWord.word[0], // Send first letter as a hint
         },
       });
     } catch (error) {

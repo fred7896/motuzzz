@@ -39,19 +39,21 @@ const Game = () => {
       }
 
       let wordLength: number | undefined;
+      let firstLetter: string | undefined;
 
-      // For daily mode, fetch word info first to get the word length
+      // For daily mode, fetch word info first to get the word length and first letter
       if (mode === 'daily') {
         const dailyInfo = await dailyService.getDailyWordInfo();
         if (dailyInfo) {
           wordLength = dailyInfo.wordLength;
+          firstLetter = dailyInfo.firstLetter;
         }
       } else if (wordLengthParam) {
         // Allow URL parameter to specify word length for practice mode
         wordLength = parseInt(wordLengthParam, 10);
       }
 
-      startGame(mode, undefined, wordLength);
+      startGame(mode, undefined, wordLength, undefined, firstLetter);
       setIsInitializing(false);
     };
 

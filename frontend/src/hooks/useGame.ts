@@ -213,7 +213,7 @@ export const useGame = (gameId?: string) => {
 
             // Check if moving to next word (multi-word mode)
             if (response.data.movedToNextWord) {
-              const { wordsFound, totalWords, nextWordLength } = response.data;
+              const { wordsFound, totalWords, nextWordLength, nextWordFirstLetter } = response.data;
 
               // Save current word state to history before resetting
               const { saveCurrentWordToHistory } = useGameStore.getState();
@@ -233,7 +233,7 @@ export const useGame = (gameId?: string) => {
                 resetGame();
                 if (gameId && nextWordLength) {
                   const { maxAttempts } = useGameStore.getState();
-                  initGame('multiplayer', gameId, nextWordLength, maxAttempts);
+                  initGame('multiplayer', gameId, nextWordLength, maxAttempts, nextWordFirstLetter);
                 }
               }, 2000); // 2 secondes de pause entre les mots
             }
@@ -287,9 +287,9 @@ export const useGame = (gameId?: string) => {
    * Start a new game
    */
   const startGame = useCallback(
-    (mode: GameMode, newGameId?: string, wordLength?: number, maxAttempts?: number) => {
+    (mode: GameMode, newGameId?: string, wordLength?: number, maxAttempts?: number, firstLetter?: string) => {
       resetGame();
-      initGame(mode, newGameId, wordLength, maxAttempts);
+      initGame(mode, newGameId, wordLength, maxAttempts, firstLetter);
 
       if (newGameId) {
         joinGame(newGameId);

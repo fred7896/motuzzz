@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import gameService, { CreateGameOptions } from '../services/game.service';
+import { GameStatus } from '../entities/Game.entity';
 import { logger } from '../utils/logger';
 
 /**
@@ -109,6 +110,7 @@ class GameController {
           wordLength: game.word.length,  // Send word length but not the word itself
           wordCount: game.wordCount,  // Number of words
           maxAttempts: game.maxAttempts,  // Number of attempts per word
+          firstLetter: game.status === GameStatus.ACTIVE ? game.word[0] : undefined,  // Send first letter only if game started
         },
       });
     } catch (error) {

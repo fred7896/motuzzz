@@ -72,6 +72,8 @@ export interface GuessResult {
   totalWords?: number;
   /** Multi-mots: longueur du prochain mot (si passage au suivant) */
   nextWordLength?: number;
+  /** Multi-mots: première lettre du prochain mot (si passage au suivant) */
+  nextWordFirstLetter?: string;
 }
 
 /**
@@ -768,6 +770,9 @@ class GameService {
         totalWords: words.length,
         nextWordLength: movedToNextWord && words[participation.currentWordIndex]
           ? words[participation.currentWordIndex].length
+          : undefined,
+        nextWordFirstLetter: movedToNextWord && words[participation.currentWordIndex]
+          ? words[participation.currentWordIndex][0]
           : undefined,
       };
 

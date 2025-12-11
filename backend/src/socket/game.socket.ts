@@ -368,6 +368,7 @@ export default function gameSocketHandler(
           startTime: game.startedAt!.toISOString(),
           wordLength: game.word.length,
           maxAttempts: game.maxAttempts,
+          firstLetter: game.word[0],
         });
 
         logger.info('Partie démarrée', {
