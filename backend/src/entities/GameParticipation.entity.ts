@@ -27,6 +27,9 @@ export class GameParticipation {
   @Column({ default: 0 })
   score: number;
 
+  @Column({ name: 'elo_change', type: 'int', nullable: true })
+  eloChange: number | null;
+
   @Column({ type: 'int', nullable: true })
   rank: number | null;
 

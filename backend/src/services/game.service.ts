@@ -86,8 +86,10 @@ export interface ParticipantResult {
     username: string;
     nickname: string | null;
     avatarUrl: string | null;
+    eloRating?: number;
   };
   score: number;
+  eloChange?: number | null;
   attempts: number;
   completionTime: number | null;
   found: boolean;
@@ -954,6 +956,9 @@ class GameService {
     // Calculer les classements
     await this.calculateRankings(gameId, participations);
 
+    // Calculer et mettre à jour les scores ELO
+    await this.calculateEloRatings(gameId, participations);
+
     // Marquer la partie comme terminée
     await this.gameRepository.update(gameId, {
       status: GameStatus.FINISHED,
@@ -1015,6 +1020,122 @@ class GameService {
     });
   }
 
+  /**
+   * Calcule et met à jour les scores ELO des participants
+   *
+   * Utilise une variante multijoueur du système ELO où chaque joueur
+   * est considéré comme jouant un match contre tous les autres joueurs.
+   *
+   * @param gameId - L'identifiant de la partie
+   * @param participations - Les participations avec classements déjà calculés
+   */
+  private async calculateEloRatings(
+    gameId: string,
+    participations: GameParticipation[]
+  ): Promise<void> {
+    logger.info('Calcul des scores ELO', { gameId });
+
+    // Récupérer les utilisateurs pour avoir leur ELO actuel
+    const userIds = participations.map(p => p.userId);
+    const users = await this.userRepository.find({
+      where: { id: In(userIds) }
+    });
+    const userMap = new Map(users.map(u => [u.id, u]));
+
+    // Facteur K (volatilité)
+    const K = 32;
+
+    // Pour chaque joueur, calculer le changement d'ELO
+    for (const p1 of participations) {
+      const user1 = userMap.get(p1.userId);
+      if (!user1) continue;
+
+      let totalExpectedScore = 0;
+      let totalActualScore = 0;
+      let opponentCount = 0;
+
+      // Comparer avec tous les autres joueurs
+      for (const p2 of participations) {
+        if (p1.userId === p2.userId) continue;
+
+        const user2 = userMap.get(p2.userId);
+        if (!user2) continue;
+
+        opponentCount++;
+
+        // Calculer l'espérance de gain (Expected Score)
+        // E = 1 / (1 + 10^((Rb - Ra) / 400))
+        const expectedScore = 1 / (1 + Math.pow(10, (user2.eloRating - user1.eloRating) / 400));
+        totalExpectedScore += expectedScore;
+
+        // Calculer le score réel (Actual Score)
+        // 1 si p1 bat p2, 0.5 si égalité, 0 si p1 perd contre p2
+        let actualScore = 0;
+        
+        // Si p1 a un rang et p2 n'en a pas (p1 a fini, p2 a perdu) -> p1 gagne
+        if (p1.rank !== null && p2.rank === null) {
+          actualScore = 1;
+        }
+        // Si p1 n'a pas de rang et p2 en a un (p1 a perdu, p2 a fini) -> p1 perd
+        else if (p1.rank === null && p2.rank !== null) {
+          actualScore = 0;
+        }
+        // Si aucun n'a de rang (tous les deux ont perdu) -> égalité
+        else if (p1.rank === null && p2.rank === null) {
+          actualScore = 0.5;
+        }
+        // Si les deux ont un rang
+        else if (p1.rank !== null && p2.rank !== null) {
+          if (p1.rank < p2.rank) {
+            actualScore = 1; // p1 mieux classé (rank plus petit)
+          } else if (p1.rank > p2.rank) {
+            actualScore = 0; // p1 moins bien classé
+          } else {
+            actualScore = 0.5; // égalité
+          }
+        }
+
+        totalActualScore += actualScore;
+      }
+
+      if (opponentCount > 0) {
+        // Calculer le changement d'ELO
+        // Delta = K * (Actual - Expected)
+        // On divise par le nombre d'adversaires pour normaliser ou on traite comme N matchs
+        // Dans un tournoi multijoueur, on peut faire la somme des changements
+        // Formule adaptée: K * (ScoreRéelTotal - ScoreAttenduTotal)
+        // On divise K par (N-1) pour éviter des variations trop violentes dans les grandes parties ?
+        // Ou on garde K standard. Pour 10 joueurs, ça ferait 9 matchs.
+        // Si on bat tout le monde, on gagne beaucoup. C'est logique.
+        
+        // Ajustement du K en fonction du nombre de joueurs pour éviter l'inflation/déflation excessive
+        // K_adjusted = K / (N-1) * 2 (pour garder une amplitude raisonnable)
+        // Simplifions: on utilise la formule standard somme des matchs
+        
+        const eloChange = Math.round(K * (totalActualScore - totalExpectedScore));
+        
+        // Mettre à jour la participation
+        p1.eloChange = eloChange;
+        await this.participationRepository.save(p1);
+
+        // Mettre à jour l'utilisateur
+        user1.eloRating += eloChange;
+        // Empêcher l'ELO de descendre en dessous de 0
+        if (user1.eloRating < 0) user1.eloRating = 0;
+        
+        await this.userRepository.save(user1);
+
+        logger.info('ELO mis à jour', {
+          userId: user1.id,
+          oldElo: user1.eloRating - eloChange,
+          newElo: user1.eloRating,
+          change: eloChange,
+          rank: p1.rank
+        });
+      }
+    }
+  }
+
   // ==========================================
   // Récupération des Résultats
   // ==========================================
@@ -1064,8 +1185,10 @@ class GameService {
         username: p.user.username,
         nickname: p.nickname,
         avatarUrl: p.user.avatarUrl,
+        eloRating: p.user.eloRating,
       },
       score: p.score,
+      eloChange: p.eloChange,
       attempts: p.attempts,
       completionTime: p.completionTimeSeconds,
       found: p.found,

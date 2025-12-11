@@ -96,6 +96,10 @@ const Profile = () => {
         <h2>Statistics</h2>
         <div className="stats-grid">
           <div className="stat-card">
+            <span className="stat-value">{profile.eloRating || 1000}</span>
+            <span className="stat-label">ELO Rating</span>
+          </div>
+          <div className="stat-card">
             <span className="stat-value">{profile.stats.gamesPlayed}</span>
             <span className="stat-label">Games Played</span>
           </div>

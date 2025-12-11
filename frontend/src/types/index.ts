@@ -12,6 +12,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   stats: UserStats;
+  eloRating?: number;
 }
 
 export interface UserStats {
@@ -196,6 +197,7 @@ export interface LeaderboardEntry {
   rank: number;
   user: Pick<User, 'id' | 'username' | 'avatar'>;
   score: number;
+  eloRating: number;
   gamesPlayed: number;
   gamesWon: number;
   winRate: number;

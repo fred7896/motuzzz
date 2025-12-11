@@ -368,7 +368,6 @@
             align-items: center;
             gap: @spacing-md;
             padding: @spacing-md;
-            background-color: @bg-secondary;
             border-radius: @radius-md;
             transition: all 0.2s ease;
 
@@ -460,6 +459,22 @@
                             width: 16px;
                             height: 16px;
                             object-fit: contain;
+                        }
+                    }
+
+                    .elo-change {
+                        font-weight: @font-weight-bold;
+                        padding: 2px @spacing-xs;
+                        border-radius: @radius-sm;
+
+                        &.positive {
+                            color: @color-success;
+                            background-color: fade(@color-success, 10%);
+                        }
+
+                        &.negative {
+                            color: @error-color;
+                            background-color: fade(@error-color, 10%);
                         }
                     }
                 }

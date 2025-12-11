@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { LeaderboardEntry } from '@/types';
 import { formatNumber, getInitials, getAvatarColor } from '@/utils/helpers';
+import { ChartIcon } from '@/components/common/Icons';
 import RankBadge, { RankChange } from './RankBadge';
 import './LeaderboardTable.less';
 
@@ -54,7 +55,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   isLoading = false,
   showRankChange = false,
   compact = false,
-  emptyMessage = 'No entries found',
+  emptyMessage = 'Aucune entrée trouvée',
   onPlayerClick,
 }) => {
   /**
@@ -62,12 +63,12 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
    */
   const columns: TableColumn[] = useMemo(() => {
     const cols: TableColumn[] = [
-      { key: 'rank', label: 'Rank', className: 'col-rank' },
-      { key: 'player', label: 'Player', className: 'col-player' },
-      { key: 'games', label: 'Games', className: 'col-games', hideOnMobile: true },
-      { key: 'wins', label: 'Wins', className: 'col-wins' },
-      { key: 'winRate', label: 'Win %', className: 'col-rate', hideOnMobile: true },
-      { key: 'score', label: 'Score', className: 'col-score' },
+      { key: 'rank', label: 'Rang', className: 'col-rank' },
+      { key: 'player', label: 'Joueur', className: 'col-player' },
+      { key: 'games', label: 'Parties', className: 'col-games', hideOnMobile: true },
+      { key: 'wins', label: 'Victoires', className: 'col-wins' },
+      { key: 'winRate', label: '% Victoire', className: 'col-rate', hideOnMobile: true },
+      { key: 'elo', label: 'ELO', className: 'col-score' },
     ];
 
     if (showRankChange) {
@@ -213,7 +214,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         </span>
 
         <span className="col-score">
-          <span className="score-value">{formatNumber(entry.score)}</span>
+          <span className="score-value">{formatNumber(entry.eloRating)}</span>
         </span>
       </div>
     );
@@ -224,7 +225,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
    */
   const renderEmpty = () => (
     <div className="table-empty">
-      <div className="empty-icon">📊</div>
+      <div className="empty-icon"><ChartIcon size={48} /></div>
       <p className="empty-message">{emptyMessage}</p>
     </div>
   );
@@ -312,12 +313,12 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
       </div>
       <div className="row-stats">
         <span className="stat">
-          <span className="stat-value">{formatNumber(entry.score)}</span>
-          <span className="stat-label">Score</span>
+          <span className="stat-value">{formatNumber(entry.eloRating)}</span>
+          <span className="stat-label">ELO</span>
         </span>
         <span className="stat">
           <span className="stat-value">{entry.winRate}%</span>
-          <span className="stat-label">Win Rate</span>
+          <span className="stat-label">Victoires %</span>
         </span>
       </div>
     </div>

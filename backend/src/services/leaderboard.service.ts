@@ -24,6 +24,7 @@ interface LeaderboardEntryWithUser {
   username: string;
   avatarUrl: string | null;
   score: number;
+  eloRating: number;
   gamesPlayed: number;
   wins: number;
   winRate: number;
@@ -362,6 +363,7 @@ class LeaderboardService {
         username: entry.user?.username || 'Unknown',
         avatarUrl: entry.user?.avatarUrl || null,
         score: entry.score,
+        eloRating: entry.user?.eloRating || 1000,
         gamesPlayed: entry.gamesPlayed,
         wins: entry.wins,
         winRate: entry.gamesPlayed > 0
@@ -440,6 +442,7 @@ class LeaderboardService {
         username: entry.user?.username || 'Unknown',
         avatarUrl: entry.user?.avatarUrl || null,
         score: entry.score,
+        eloRating: entry.user?.eloRating || 1000,
         gamesPlayed: entry.gamesPlayed,
         wins: entry.wins,
         winRate: entry.gamesPlayed > 0
@@ -493,6 +496,7 @@ class LeaderboardService {
           username: entry.user?.username || 'Unknown',
           avatarUrl: entry.user?.avatarUrl || null,
           score: entry.score,
+          eloRating: entry.user?.eloRating || 1000,
           gamesPlayed: entry.gamesPlayed,
           wins: entry.wins,
           winRate: entry.gamesPlayed > 0

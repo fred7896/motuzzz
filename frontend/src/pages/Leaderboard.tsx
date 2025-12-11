@@ -5,6 +5,14 @@ import { useAuthStore } from '@/store/authStore';
 import leaderboardService from '@/services/leaderboard.service';
 import { LeaderboardTable, RankBadge } from '@/components/leaderboard';
 import { formatNumber } from '@/utils/helpers';
+import {
+  CalendarDayIcon,
+  CalendarWeekIcon,
+  CalendarMonthIcon,
+  TrophyIcon,
+  RefreshIcon,
+  WarningIcon
+} from '@/components/common/Icons';
 import './Leaderboard.less';
 
 // ==========================================
@@ -15,9 +23,9 @@ import './Leaderboard.less';
  * Tab configuration for period selection
  */
 interface TabConfig {
-  value: LeaderboardPeriod | 'friends';
+  value: LeaderboardPeriod;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   description: string;
 }
 
@@ -26,14 +34,14 @@ interface TabConfig {
  */
 const Leaderboard = () => {
   // State
-  const [period, setPeriod] = useState<LeaderboardPeriod | 'friends'>('daily');
+  const [period, setPeriod] = useState<LeaderboardPeriod>('daily');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [userRank, setUserRank] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(false);
   
   // Stores
   const { user, isAuthenticated } = useAuthStore();
@@ -54,25 +62,16 @@ const Leaderboard = () => {
    * Tab configurations
    */
   const tabs: TabConfig[] = [
-    { value: 'daily', label: 'Today', icon: '📅', description: 'Daily rankings' },
-    { value: 'weekly', label: 'This Week', icon: '📆', description: 'Weekly rankings' },
-    { value: 'monthly', label: 'This Month', icon: '🗓️', description: 'Monthly rankings' },
-    { value: 'allTime', label: 'All Time', icon: '🏆', description: 'Overall rankings' },
-    { value: 'friends', label: 'Friends', icon: '👥', description: 'Friends only' },
+    { value: 'daily', label: 'Aujourd\'hui', icon: <CalendarDayIcon size={18} />, description: 'Classement du jour' },
+    { value: 'weekly', label: 'Cette semaine', icon: <CalendarWeekIcon size={18} />, description: 'Classement de la semaine' },
+    { value: 'monthly', label: 'Ce mois', icon: <CalendarMonthIcon size={18} />, description: 'Classement du mois' },
+    { value: 'allTime', label: 'Toujours', icon: <TrophyIcon size={18} />, description: 'Classement général' },
   ];
 
   /**
    * Fetch leaderboard data
    */
   const fetchLeaderboard = useCallback(async (forceFresh = false) => {
-    // Friends leaderboard requires authentication
-    if (period === 'friends' && !isAuthenticated) {
-      setError('Please log in to view friends leaderboard');
-      setEntries([]);
-      setIsLoading(false);
-      return;
-    }
-
     // Check if data is fresh in store (unless forced refresh)
     // We need to get fresh state from the store for cache check
     const storeState = useLeaderboardStore.getState();
@@ -107,7 +106,7 @@ const Leaderboard = () => {
       setLeaderboard(period, data.entries, data.userRank || undefined);
 
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to load leaderboard';
+      const errorMessage = err.message || 'Impossible de charger le classement';
       setError(errorMessage);
       setStoreError(errorMessage);
       console.error('Leaderboard error:', err);
@@ -140,7 +139,7 @@ const Leaderboard = () => {
   /**
    * Handle tab change
    */
-  const handleTabChange = (newPeriod: LeaderboardPeriod | 'friends') => {
+  const handleTabChange = (newPeriod: LeaderboardPeriod) => {
     setPeriod(newPeriod);
     setPage(1);
   };
@@ -175,24 +174,24 @@ const Leaderboard = () => {
             <RankBadge rank={userRank} size="large" animated />
           </div>
           <div className="banner-info">
-            <h3 className="banner-title">Your Ranking</h3>
+            <h3 className="banner-title">Votre classement</h3>
             <p className="banner-subtitle">
-              {period === 'friends' ? 'Among friends' : `${tabs.find(t => t.value === period)?.description}`}
+              {`${tabs.find(t => t.value === period)?.description}`}
             </p>
           </div>
           {userEntry && (
             <div className="banner-stats">
               <div className="stat">
-                <span className="stat-value">{formatNumber(userEntry.score)}</span>
-                <span className="stat-label">Score</span>
+                <span className="stat-value">{formatNumber(userEntry.eloRating)}</span>
+                <span className="stat-label">ELO</span>
               </div>
               <div className="stat">
                 <span className="stat-value">{userEntry.winRate}%</span>
-                <span className="stat-label">Win Rate</span>
+                <span className="stat-label">Victoires %</span>
               </div>
               <div className="stat">
                 <span className="stat-value">{formatNumber(userEntry.gamesWon)}</span>
-                <span className="stat-label">Wins</span>
+                <span className="stat-label">Victoires</span>
               </div>
             </div>
           )}
@@ -280,11 +279,11 @@ const Leaderboard = () => {
     return (
       <div className="leaderboard-page">
         <div className="leaderboard-error">
-          <div className="error-icon">⚠️</div>
-          <h2>Unable to load leaderboard</h2>
+          <div className="error-icon"><WarningIcon size={48} /></div>
+          <h2>Impossible de charger le classement</h2>
           <p>{error}</p>
           <button className="retry-btn" onClick={handleRefresh}>
-            Try Again
+            Réessayer
           </button>
         </div>
       </div>
@@ -296,8 +295,8 @@ const Leaderboard = () => {
       {/* Header */}
       <div className="leaderboard-header">
         <h1 className="leaderboard-title">
-          <span className="title-icon">🏆</span>
-          Leaderboard
+          <span className="title-icon"><TrophyIcon size={32} /></span>
+          Classement
         </h1>
         <div className="header-actions">
           <label className="auto-refresh-toggle">
@@ -312,9 +311,11 @@ const Leaderboard = () => {
             className="refresh-btn"
             onClick={handleRefresh}
             disabled={isLoading}
-            title="Refresh leaderboard"
+            title="Actualiser le classement"
           >
-            <span className={`refresh-icon ${isLoading ? 'spinning' : ''}`}>🔄</span>
+            <span className={`refresh-icon ${isLoading ? 'spinning' : ''}`}>
+              <RefreshIcon size={20} />
+            </span>
           </button>
         </div>
       </div>
@@ -327,8 +328,7 @@ const Leaderboard = () => {
               key={tab.value}
               className={`tab-btn ${period === tab.value ? 'active' : ''}`}
               onClick={() => handleTabChange(tab.value)}
-              disabled={tab.value === 'friends' && !isAuthenticated}
-              title={tab.value === 'friends' && !isAuthenticated ? 'Login required' : tab.description}
+              title={tab.description}
             >
               <span className="tab-icon">{tab.icon}</span>
               <span className="tab-label">{tab.label}</span>
@@ -346,18 +346,16 @@ const Leaderboard = () => {
           entries={entries}
           currentUserId={user?.id}
           isLoading={isLoading}
-          emptyMessage={
-            period === 'friends'
-              ? 'No friends on the leaderboard yet. Add some friends!'
-              : 'No data available for this period'
-          }
+          emptyMessage="Aucune donnée disponible pour cette période"
         />
 
         {/* Error Banner (if data still displayed) */}
         {error && entries.length > 0 && (
           <div className="error-banner">
-            <span>⚠️ {error}</span>
-            <button onClick={handleRefresh}>Retry</button>
+            <span className="error-content">
+              <WarningIcon size={16} /> {error}
+            </span>
+            <button onClick={handleRefresh}>Réessayer</button>
           </div>
         )}
 
@@ -367,10 +365,10 @@ const Leaderboard = () => {
         {/* Footer Info */}
         <div className="leaderboard-footer">
           <p className="update-info">
-            Rankings update every 5 minutes
+            Le classement est mis à jour toutes les 5 minutes
             {lastUpdated[period] && (
               <span className="last-updated">
-                • Last updated: {new Date(lastUpdated[period]!).toLocaleTimeString()}
+                • Dernière mise à jour : {new Date(lastUpdated[period]!).toLocaleTimeString()}
               </span>
             )}
           </p>

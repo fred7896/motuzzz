@@ -626,6 +626,11 @@ const MultiplayerGame = () => {
                                 )}
                               </>
                             )}
+                            {ranking.eloChange !== undefined && ranking.eloChange !== null && (
+                              <span className={`elo-change ${ranking.eloChange >= 0 ? 'positive' : 'negative'}`}>
+                                {ranking.eloChange > 0 ? '+' : ''}{ranking.eloChange} ELO
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
