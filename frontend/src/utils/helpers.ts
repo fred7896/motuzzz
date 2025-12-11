@@ -126,7 +126,8 @@ export const formatMilliseconds = (ms: number): string => {
 /**
  * Format number with comma separators
  */
-export const formatNumber = (num: number): string => {
+export const formatNumber = (num: number | undefined | null): string => {
+  if (num === undefined || num === null) return '0';
   return num.toLocaleString();
 };
 

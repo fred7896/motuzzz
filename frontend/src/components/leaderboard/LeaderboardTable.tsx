@@ -214,7 +214,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         </span>
 
         <span className="col-score">
-          <span className="score-value">{formatNumber(entry.eloRating)}</span>
+          <span className="score-value">{formatNumber(entry.eloRating || 1000)}</span>
         </span>
       </div>
     );
@@ -313,7 +313,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
       </div>
       <div className="row-stats">
         <span className="stat">
-          <span className="stat-value">{formatNumber(entry.eloRating)}</span>
+          <span className="stat-value">{formatNumber(entry.eloRating || 1000)}</span>
           <span className="stat-label">ELO</span>
         </span>
         <span className="stat">

@@ -216,17 +216,21 @@ export default function gameSocketHandler(
       // Si la partie est déjà active, émettre game_started au joueur qui rejoint
       // pour qu'il puisse démarrer immédiatement (utile en cas de reconnexion)
       if (game && game.status === GameStatus.ACTIVE && game.startedAt) {
-        socket.emit('game_started', {
+        const lateJoinData = {
           startTime: game.startedAt.toISOString(),
           wordLength: game.word.length,
           maxAttempts: game.maxAttempts,
           firstLetter: game.word[0],
-        });
+        };
 
         logger.info('Partie déjà active, envoi de game_started au joueur', {
           gameId,
           userId: user.id,
+          word: game.word,
+          data: lateJoinData
         });
+
+        socket.emit('game_started', lateJoinData);
       }
 
       // Callback de succès (si fourni)
@@ -386,24 +390,40 @@ export default function gameSocketHandler(
       const game = await gameService.startGame(gameId);
 
       // Émettre le compte à rebours à tous les joueurs de la room
-      io.to(getRoom(gameId)).emit('game_starting', {
+      const gameStartingData = {
         countdown: COUNTDOWN_SECONDS,
         wordLength: game.word.length,
         maxAttempts: game.maxAttempts,
         firstLetter: game.word[0],
+      };
+
+      logger.info('Émission de game_starting', {
+        gameId,
+        word: game.word,
+        data: gameStartingData
       });
+
+      io.to(getRoom(gameId)).emit('game_starting', gameStartingData);
 
       logger.info('Compte à rebours lancé', { gameId });
 
       // Après le délai, notifier que la partie a commencé
       setTimeout(() => {
         try {
-          io.to(getRoom(gameId)).emit('game_started', {
+          const gameStartedData = {
             startTime: game.startedAt!.toISOString(),
             wordLength: game.word.length,
             maxAttempts: game.maxAttempts,
             firstLetter: game.word[0],
+          };
+
+          logger.info('Émission de game_started', {
+            gameId,
+            word: game.word,
+            data: gameStartedData
           });
+
+          io.to(getRoom(gameId)).emit('game_started', gameStartedData);
 
           logger.info('Partie démarrée', {
             gameId,
@@ -563,33 +583,26 @@ export default function gameSocketHandler(
       // Récupérer les sockets dans la room
       const sockets = await io.in(getRoom(gameId)).fetchSockets();
 
-      // Récupérer les participations pour avoir les nicknames
-      const participations = await gameService.getGameParticipations(gameId);
-      const participationMap = new Map(
-        participations.map(p => [p.userId, p])
-      );
-
-      // Utiliser un Map pour dédupliquer les joueurs par userId
-      const playersMap = new Map();
-
+      // Créer un Set des userId en ligne
+      const onlineUserIds = new Set<string>();
       sockets.forEach((s: any) => {
         const socketUser = s.user as User | undefined;
-        if (!socketUser) return;
-
-        // Ne pas ajouter si déjà présent
-        if (!playersMap.has(socketUser.id)) {
-          const participation = participationMap.get(socketUser.id);
-          playersMap.set(socketUser.id, {
-            id: socketUser.id,
-            username: socketUser.username,
-            avatarUrl: socketUser.avatarUrl,
-            nickname: participation?.nickname || socketUser.gameNickname || null,
-          });
+        if (socketUser) {
+          onlineUserIds.add(socketUser.id);
         }
       });
 
-      // Convertir le Map en array
-      const players = Array.from(playersMap.values());
+      // Récupérer TOUTES les participations (base de données)
+      const participations = await gameService.getGameParticipations(gameId);
+
+      // Construire la liste des joueurs à partir des participations
+      const players = participations.map((participation: any) => ({
+        id: participation.userId,
+        username: participation.user?.username || 'Joueur',
+        avatarUrl: participation.user?.avatarUrl || null,
+        nickname: participation.nickname || participation.user?.gameNickname || null,
+        isOnline: onlineUserIds.has(participation.userId),
+      }));
 
       callback({
         success: true,

@@ -163,15 +163,38 @@ const Leaderboard = () => {
    * Render user rank banner
    */
   const renderUserRankBanner = () => {
-    if (!isAuthenticated || userRank === null) return null;
+    if (!isAuthenticated || !user) return null;
 
-    const userEntry = entries.find((e) => e.user.id === user?.id);
+    const userEntry = entries.find((e) => e.user.id === user.id);
+    const displayRank = userRank || (userEntry ? userEntry.rank : null);
+
+    if (!displayRank && !userEntry) {
+      // Show banner with just ELO if user is not ranked yet
+      return (
+        <div className="user-rank-banner">
+          <div className="banner-content">
+            <div className="banner-info">
+              <h3 className="banner-title">Votre profil</h3>
+              <p className="banner-subtitle">
+                {`${tabs.find(t => t.value === period)?.description}`}
+              </p>
+            </div>
+            <div className="banner-stats">
+              <div className="stat">
+                <span className="stat-value">{formatNumber(user.eloRating || 1000)}</span>
+                <span className="stat-label">ELO</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="user-rank-banner">
         <div className="banner-content">
           <div className="banner-rank">
-            <RankBadge rank={userRank} size="large" animated />
+            {displayRank && <RankBadge rank={displayRank} size="large" animated />}
           </div>
           <div className="banner-info">
             <h3 className="banner-title">Votre classement</h3>
@@ -179,22 +202,24 @@ const Leaderboard = () => {
               {`${tabs.find(t => t.value === period)?.description}`}
             </p>
           </div>
-          {userEntry && (
-            <div className="banner-stats">
-              <div className="stat">
-                <span className="stat-value">{formatNumber(userEntry.eloRating)}</span>
-                <span className="stat-label">ELO</span>
-              </div>
-              <div className="stat">
-                <span className="stat-value">{userEntry.winRate}%</span>
-                <span className="stat-label">Victoires %</span>
-              </div>
-              <div className="stat">
-                <span className="stat-value">{formatNumber(userEntry.gamesWon)}</span>
-                <span className="stat-label">Victoires</span>
-              </div>
+          <div className="banner-stats">
+            <div className="stat">
+              <span className="stat-value">{formatNumber(userEntry?.eloRating || user.eloRating || 1000)}</span>
+              <span className="stat-label">ELO</span>
             </div>
-          )}
+            {userEntry && (
+              <>
+                <div className="stat">
+                  <span className="stat-value">{userEntry.winRate}%</span>
+                  <span className="stat-label">Victoires %</span>
+                </div>
+                <div className="stat">
+                  <span className="stat-value">{formatNumber(userEntry.gamesWon)}</span>
+                  <span className="stat-label">Victoires</span>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     );

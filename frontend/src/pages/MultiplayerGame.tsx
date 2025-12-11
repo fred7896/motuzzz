@@ -81,13 +81,10 @@ const MultiplayerGame = () => {
         if (gameData.status === 'waiting') {
           setGamePhase('lobby');
         } else if (gameData.status === 'active') {
+          // Don't initialize the game here - wait for game_started socket event
+          // which will have the correct wordLength, maxAttempts, and firstLetter
           setGamePhase('playing');
-          // Get word length, max attempts, and first letter from game
-          const wordLength = gameData.wordLength || 5;
-          const maxAttempts = gameData.maxAttempts || 6;
-          const firstLetter = gameData.firstLetter;
-          console.log('[MultiplayerGame] Game active, starting with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
-          startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+          console.log('[MultiplayerGame] Game active, waiting for game_started socket event to initialize');
         } else if (gameData.status === 'finished') {
           setGamePhase('finished');
         }
@@ -102,48 +99,6 @@ const MultiplayerGame = () => {
   // Socket event handlers
   useEffect(() => {
     if (!socket || !gameId) return;
-
-    // Join the game room and fetch existing players
-    const joinGame = () => {
-      if (!socket) {
-        console.warn('Socket not connected');
-        return;
-      }
-
-      // Join via socket
-      socket.emit('join_game', { gameId }, (response: any) => {
-        console.log('[MultiplayerGame] join_game response:', response);
-
-        if (response.success) {
-          // Then fetch all players
-          socket.emit('get_game_players', { gameId }, (playersResponse: any) => {
-            console.log('[MultiplayerGame] get_game_players response:', playersResponse);
-            console.log('[MultiplayerGame] players data:', playersResponse.data?.players);
-
-            if (playersResponse.success && playersResponse.data?.players) {
-              const playersList: Player[] = playersResponse.data.players.map((p: any) => {
-                console.log('[MultiplayerGame] mapping player:', p);
-                return {
-                  id: p.id,
-                  username: p.username,
-                  nickname: p.nickname || null,
-                  avatar: p.avatarUrl || undefined,
-                  found: p.found || false,
-                  attempts: p.attempts || 0,
-                  isOnline: true,
-                };
-              });
-              console.log('[MultiplayerGame] final players list:', playersList);
-              setPlayers(playersList);
-            }
-          });
-        } else {
-          console.error('[MultiplayerGame] Failed to join game:', response.error);
-        }
-      });
-    };
-
-    joinGame();
 
     // Listen for player updates
     const handlePlayerJoined = (data: { user: { id: string; username: string; avatarUrl: string | null } }) => {
@@ -296,7 +251,7 @@ const MultiplayerGame = () => {
       );
     };
 
-    // Subscribe to events
+    // Subscribe to events BEFORE joining the game
     if (socket) {
       socket.on('player_joined', handlePlayerJoined);
       socket.on('player_left', handlePlayerLeft);
@@ -306,6 +261,50 @@ const MultiplayerGame = () => {
       socket.on('player_progress', handlePlayerProgress);
       socket.on('nickname_updated', handleNicknameUpdated);
     }
+
+    // Join the game room and fetch existing players AFTER setting up handlers
+    const joinGame = () => {
+      if (!socket) {
+        console.warn('Socket not connected');
+        return;
+      }
+
+      // Join via socket
+      socket.emit('join_game', { gameId }, (response: any) => {
+        console.log('[MultiplayerGame] join_game response:', response);
+
+        if (response.success) {
+          // Wait a bit for the socket to be fully added to the room before fetching players
+          setTimeout(() => {
+            socket.emit('get_game_players', { gameId }, (playersResponse: any) => {
+              console.log('[MultiplayerGame] get_game_players response:', playersResponse);
+              console.log('[MultiplayerGame] players data:', playersResponse.data?.players);
+
+              if (playersResponse.success && playersResponse.data?.players) {
+                const playersList: Player[] = playersResponse.data.players.map((p: any) => {
+                  console.log('[MultiplayerGame] mapping player:', p);
+                  return {
+                    id: p.id,
+                    username: p.username,
+                    nickname: p.nickname || null,
+                    avatar: p.avatarUrl || undefined,
+                    found: p.found || false,
+                    attempts: p.attempts || 0,
+                    isOnline: p.isOnline !== undefined ? p.isOnline : true,
+                  };
+                });
+                console.log('[MultiplayerGame] final players list:', playersList);
+                setPlayers(playersList);
+              }
+            });
+          }, 100); // Small delay to ensure socket is in room
+        } else {
+          console.error('[MultiplayerGame] Failed to join game:', response.error);
+        }
+      });
+    };
+
+    joinGame();
 
     return () => {
       if (socket) {

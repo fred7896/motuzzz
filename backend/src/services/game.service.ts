@@ -716,9 +716,12 @@ class GameService {
             ? Math.floor((Date.now() - game.startedAt.getTime()) / 1000)
             : 0;
 
+          // Calculer le nombre TOTAL de tentatives (toutes les guesses)
+          const totalAttempts = participation.guesses.length;
+
           // Calculer le score basé sur tous les mots
           score = this.calculateScore(
-            participation.attempts,
+            totalAttempts,  // Utiliser le total, pas seulement le dernier mot
             completionTime,
             currentWord.length
           );
@@ -732,6 +735,7 @@ class GameService {
             gameId,
             userId,
             wordsFound: participation.wordsFound,
+            totalAttempts,
             totalTime: completionTime,
             score
           });
@@ -819,13 +823,9 @@ class GameService {
     // Score de base
     let score = SCORE_CONFIG.BASE_SCORE;
 
-    // Pénalité temps
+    // Pénalité temps (seul critère important pour le classement multijoueur)
     const timePenalty = timeSeconds * SCORE_CONFIG.TIME_PENALTY_PER_SECOND;
     score -= timePenalty;
-
-    // Pénalité tentatives
-    const attemptPenalty = attempts * SCORE_CONFIG.ATTEMPT_PENALTY;
-    score -= attemptPenalty;
 
     // Bonus vitesse
     let speedBonus = 0;
@@ -837,28 +837,22 @@ class GameService {
     }
     score += speedBonus;
 
-    // Bonus efficacité
-    const efficiencyBonus = SCORE_CONFIG.EFFICIENCY_BONUS[attempts] || 0;
-    score += efficiencyBonus;
-
     // Multiplicateur pour mots longs
-    const multiplier = wordLength >= 7 
-      ? SCORE_CONFIG.LONG_WORD_MULTIPLIER 
+    const multiplier = wordLength >= 7
+      ? SCORE_CONFIG.LONG_WORD_MULTIPLIER
       : 1.0;
-    
+
     score *= multiplier;
 
     // Le score ne peut pas être négatif
     const finalScore = Math.max(0, Math.round(score));
-    
+
     logger.debug('Score calculé', {
       attempts,
       timeSeconds,
       wordLength,
       timePenalty,
-      attemptPenalty,
       speedBonus,
-      efficiencyBonus,
       multiplier,
       finalScore,
     });
@@ -983,40 +977,58 @@ class GameService {
    * @param participations - Les participations à classer
    */
   private async calculateRankings(
-    gameId: string, 
+    gameId: string,
     participations: GameParticipation[]
   ): Promise<void> {
-    // Filtrer et trier les joueurs qui ont trouvé
-    const winners = participations
-      .filter(p => p.found)
-      .sort((a, b) => {
-        // Tri par score décroissant
-        if (b.score !== a.score) {
-          return b.score - a.score;
-        }
-        // En cas d'égalité, par temps croissant
-        const timeA = a.completionTimeSeconds ?? Infinity;
-        const timeB = b.completionTimeSeconds ?? Infinity;
-        return timeA - timeB;
-      });
+    // Séparer les gagnants (ont trouvé tous les mots) et les perdants (éliminés)
+    const winners = participations.filter(p => p.found);
+    const losers = participations.filter(p => !p.found);
 
-    // Assigner les rangs
+    // --- CLASSEMENT DES GAGNANTS ---
+    // Trier par temps croissant (le plus rapide gagne)
+    winners.sort((a, b) => {
+      const timeA = a.completionTimeSeconds ?? Infinity;
+      const timeB = b.completionTimeSeconds ?? Infinity;
+      return timeA - timeB;
+    });
+
+    // Assigner les rangs aux gagnants
+    let currentRank = 1;
     for (let i = 0; i < winners.length; i++) {
-      winners[i].rank = i + 1;
+      winners[i].rank = currentRank;
       await this.participationRepository.save(winners[i]);
+      currentRank++;
     }
 
-    // Les perdants n'ont pas de rang (null)
-    const losers = participations.filter(p => !p.found);
-    for (const loser of losers) {
-      loser.rank = null;
-      await this.participationRepository.save(loser);
+    // --- CLASSEMENT DES PERDANTS ---
+    // Trier par nombre de mots trouvés décroissant
+    losers.sort((a, b) => {
+      return (b.wordsFound ?? 0) - (a.wordsFound ?? 0);
+    });
+
+    // Assigner les rangs aux perdants (après les gagnants)
+    for (let i = 0; i < losers.length; i++) {
+      // Vérifier l'égalité avec le joueur précédent
+      if (i > 0 && losers[i].wordsFound === losers[i - 1].wordsFound) {
+        // Même nombre de mots trouvés = même rang
+        losers[i].rank = losers[i - 1].rank;
+      } else {
+        losers[i].rank = currentRank;
+      }
+      await this.participationRepository.save(losers[i]);
+
+      // Incrémenter le rang seulement si le prochain joueur n'est pas à égalité
+      if (i + 1 >= losers.length || losers[i].wordsFound !== losers[i + 1].wordsFound) {
+        currentRank++;
+      }
     }
 
     logger.info('Classements calculés', {
       gameId,
       winnersCount: winners.length,
       losersCount: losers.length,
+      winnerRanks: winners.map(w => ({ userId: w.userId, rank: w.rank, time: w.completionTimeSeconds })),
+      loserRanks: losers.map(l => ({ userId: l.userId, rank: l.rank, wordsFound: l.wordsFound })),
     });
   }
 
