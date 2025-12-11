@@ -11,6 +11,7 @@ import MiniGrid from '@/components/game/MiniGrid';
 import { Game as GameType, Player } from '@/types';
 import { useGame } from '@/hooks/useGame';
 import { useGameStore } from '@/store/gameStore';
+import chronoWhite from '@/assets/images/chrono_white.svg';
 import './Game.less';
 
 type GamePhase = 'loading' | 'lobby' | 'countdown' | 'playing' | 'finished';
@@ -615,10 +616,13 @@ const MultiplayerGame = () => {
                           <div className="stats">
                             {ranking.found && (
                               <>
-                                <span className="attempts">{ranking.attempts} essais</span>
-                                <span className="score">{ranking.score} pts</span>
+                                {/* <span className="attempts">{ranking.attempts} essais</span> */}
+                                {/* <span className="score">{ranking.score} pts</span> */}
                                 {ranking.completionTime && (
-                                  <span className="time">⏱️ {formatTime(Math.round(ranking.completionTime))}</span>
+                                  <span className="time">
+                                    <img src={chronoWhite} alt="time" className="time-icon" />
+                                    {formatTime(Math.round(ranking.completionTime))}
+                                  </span>
                                 )}
                               </>
                             )}

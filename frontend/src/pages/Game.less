@@ -451,7 +451,16 @@
                     }
 
                     .time {
+                        display: flex;
+                        align-items: center;
+                        gap: 4px;
                         font-weight: @font-weight-semibold;
+
+                        .time-icon {
+                            width: 16px;
+                            height: 16px;
+                            object-fit: contain;
+                        }
                     }
                 }
             }
