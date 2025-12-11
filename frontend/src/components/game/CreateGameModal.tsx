@@ -11,7 +11,6 @@ const CreateGameModal = () => {
   const [randomLength, setRandomLength] = useState(true);
   const [fixedWordLength, setFixedWordLength] = useState(5);
   const [maxAttempts, setMaxAttempts] = useState(6);
-  const [isPrivate, setIsPrivate] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleCreateGame = async () => {
@@ -23,7 +22,6 @@ const CreateGameModal = () => {
         randomLength,
         wordLength: randomLength ? undefined : fixedWordLength,
         maxAttempts,
-        isPrivate,
       });
 
       const gameId = response.data.data.id;
@@ -102,18 +100,6 @@ const CreateGameModal = () => {
             </option>
           ))}
         </select>
-      </div>
-
-      <div className="form-group checkbox-group">
-        <label>
-          <input
-            type="checkbox"
-            checked={isPrivate}
-            onChange={(e) => setIsPrivate(e.target.checked)}
-            disabled={isLoading}
-          />
-          <span>Partie privée</span>
-        </label>
       </div>
 
       <div className="modal-actions">

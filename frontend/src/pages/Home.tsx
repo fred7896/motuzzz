@@ -26,13 +26,6 @@ const Home = () => {
     openModal('createGame');
   };
 
-  const handleJoinGame = () => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    openModal('joinGame');
-  };
 
   return (
     <div className="home-page">
@@ -78,13 +71,7 @@ const Home = () => {
 
         {isAuthenticated ? (
           <div className="quick-actions">
-            <button 
-              className="action-button join-button"
-              onClick={handleJoinGame}
-            >
-              Joindre une partie
-            </button>
-            <button 
+            <button
               className="action-button leaderboard-button"
               onClick={() => navigate('/leaderboard')}
             >
