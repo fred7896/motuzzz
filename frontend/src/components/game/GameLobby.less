@@ -40,7 +40,8 @@
         gap: 2rem;
     }
 
-    .share-section {
+    .share-section,
+    .nickname-section {
         background: var(--color-background-secondary);
         padding: 1.5rem;
         border-radius: 8px;
@@ -87,6 +88,94 @@
                     background: @bg-dark-primary;
                     color: @text-dark-primary;
                 });
+            }
+        }
+    }
+
+    .nickname-section {
+        .nickname-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            background: var(--color-background);
+            border-radius: 4px;
+
+            .current-nickname {
+                flex: 1;
+                font-size: 1.1rem;
+                font-weight: 600;
+                color: var(--color-text-primary);
+            }
+
+            .btn-edit {
+                padding: 0.5rem 1rem;
+                border: 2px solid @color-primary;
+                border-radius: 4px;
+                background: transparent;
+                color: @color-primary;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+
+                &:hover {
+                    background: @color-primary;
+                    color: white;
+                }
+            }
+        }
+
+        .nickname-edit {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+
+            .nickname-input {
+                padding: 0.75rem;
+                border: 2px solid var(--color-border);
+                border-radius: 4px;
+                background: var(--color-background);
+                color: var(--color-text-primary);
+                font-size: 1rem;
+
+                &:focus {
+                    outline: none;
+                    border-color: @color-primary;
+                }
+            }
+
+            .nickname-actions {
+                display: flex;
+                gap: 0.5rem;
+                justify-content: flex-end;
+
+                .btn-save,
+                .btn-cancel {
+                    padding: 0.5rem 1rem;
+                    border: none;
+                    border-radius: 4px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                }
+
+                .btn-save {
+                    background: @color-success;
+                    color: white;
+
+                    &:hover {
+                        filter: brightness(1.1);
+                    }
+                }
+
+                .btn-cancel {
+                    background: var(--color-border);
+                    color: var(--color-text-primary);
+
+                    &:hover {
+                        background: var(--color-text-secondary);
+                    }
+                }
             }
         }
     }

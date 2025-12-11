@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Game, Player } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
 import { useUIStore } from '@/store/uiStore';
+import { useSocket } from '@/hooks/useSocket';
 import './GameLobby.less';
 
 interface GameLobbyProps {
@@ -13,10 +14,25 @@ interface GameLobbyProps {
 const GameLobby = ({ game, players, onStartGame }: GameLobbyProps) => {
   const { user } = useAuth();
   const { addToast } = useUIStore();
+  const { socket } = useSocket();
   const [copied, setCopied] = useState(false);
+  const [nickname, setNickname] = useState<string>('');
+  const [isEditingNickname, setIsEditingNickname] = useState(false);
 
   const isHost = user?.id === game.hostId;
   const shareUrl = `${window.location.origin}/game/${game.id}`;
+
+  // Trouver le joueur actuel pour récupérer son nickname
+  const currentPlayer = players.find(p => p.id === user?.id);
+
+  // Initialiser le nickname avec celui du joueur actuel
+  useEffect(() => {
+    if (currentPlayer?.nickname) {
+      setNickname(currentPlayer.nickname);
+    } else if (user?.username) {
+      setNickname(user.username);
+    }
+  }, [currentPlayer, user]);
 
   // Debug logs
   useEffect(() => {
@@ -55,6 +71,40 @@ const GameLobby = ({ game, players, onStartGame }: GameLobbyProps) => {
     } else {
       handleCopyLink();
     }
+  };
+
+  const handleSaveNickname = () => {
+    if (!socket || !nickname.trim()) {
+      addToast('Veuillez entrer un pseudo valide', 'warning');
+      return;
+    }
+
+    if (nickname.trim().length > 50) {
+      addToast('Le pseudo ne peut pas dépasser 50 caractères', 'warning');
+      return;
+    }
+
+    socket.emit('update_nickname', {
+      gameId: game.id,
+      nickname: nickname.trim(),
+    }, (response: any) => {
+      if (response.success) {
+        addToast('Pseudo mis à jour !', 'success');
+        setIsEditingNickname(false);
+      } else {
+        addToast(response.error || 'Erreur lors de la mise à jour', 'error');
+      }
+    });
+  };
+
+  const handleCancelNickname = () => {
+    // Restaurer le nickname précédent
+    if (currentPlayer?.nickname) {
+      setNickname(currentPlayer.nickname);
+    } else if (user?.username) {
+      setNickname(user.username);
+    }
+    setIsEditingNickname(false);
   };
 
   return (
@@ -102,6 +152,38 @@ const GameLobby = ({ game, players, onStartGame }: GameLobbyProps) => {
           </div>
         </div>
 
+        <div className="nickname-section">
+          <h2>Votre pseudo dans cette partie</h2>
+          {isEditingNickname ? (
+            <div className="nickname-edit">
+              <input
+                type="text"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                placeholder="Entrez votre pseudo"
+                maxLength={50}
+                className="nickname-input"
+                autoFocus
+              />
+              <div className="nickname-actions">
+                <button onClick={handleSaveNickname} className="btn-save">
+                  Enregistrer
+                </button>
+                <button onClick={handleCancelNickname} className="btn-cancel">
+                  Annuler
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="nickname-display">
+              <span className="current-nickname">{nickname || user?.username}</span>
+              <button onClick={() => setIsEditingNickname(true)} className="btn-edit">
+                Modifier
+              </button>
+            </div>
+          )}
+        </div>
+
         <div className="players-section">
           <h2>Joueurs ({players.length})</h2>
           <div className="players-list">
@@ -115,12 +197,12 @@ const GameLobby = ({ game, players, onStartGame }: GameLobbyProps) => {
                       <img src={player.avatar} alt={player.username} />
                     ) : (
                       <div className="avatar-placeholder">
-                        {player.username.charAt(0).toUpperCase()}
+                        {(player.nickname || player.username).charAt(0).toUpperCase()}
                       </div>
                     )}
                   </div>
                   <div className="player-info">
-                    <span className="player-name">{player.username}</span>
+                    <span className="player-name">{player.nickname || player.username}</span>
                     {player.id === game.hostId && (
                       <span className="host-badge">Hôte</span>
                     )}

@@ -21,6 +21,12 @@ const MultiplayerGame = () => {
   const { socket, emit } = useSocket();
 
   const [gamePhase, setGamePhase] = useState<GamePhase>('loading');
+  const [countdownCompleted, setCountdownCompleted] = useState(false);
+  const [gameStartData, setGameStartData] = useState<{
+    wordLength?: number;
+    maxAttempts?: number;
+    firstLetter?: string;
+  } | null>(null);
   const [game, setGame] = useState<GameType | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +124,7 @@ const MultiplayerGame = () => {
                 return {
                   id: p.id,
                   username: p.username,
+                  nickname: p.nickname || null,
                   avatar: p.avatarUrl || undefined,
                   found: p.found || false,
                   attempts: p.attempts || 0,
@@ -162,19 +169,36 @@ const MultiplayerGame = () => {
       setPlayers((prev) => prev.filter(p => p.id !== data.userId));
     };
 
-    const handleGameStarting = () => {
+    const handleGameStarting = (data?: { wordLength?: number; maxAttempts?: number; firstLetter?: string }) => {
+      console.log('[MultiplayerGame] game_starting event received:', data);
+      console.log('[MultiplayerGame] transitioning to countdown');
+      setGameStartData(data || null); // Store the game start data for fallback
+      setCountdownCompleted(false); // Reset the flag for new countdown
       setGamePhase('countdown');
     };
 
     const handleGameStarted = (data?: { wordLength?: number; maxAttempts?: number; firstLetter?: string }) => {
-      setGamePhase('playing');
+      console.log('[MultiplayerGame] game_started event received:', data);
+      console.log('[MultiplayerGame] Current gamePhase:', gamePhase);
+
+      // Only transition to playing if not already there (handles case where fallback was used)
+      if (gamePhase !== 'playing') {
+        setGamePhase('playing');
+        console.log('[MultiplayerGame] Transitioned to playing phase');
+      } else {
+        console.log('[MultiplayerGame] Already in playing phase, skipping transition');
+      }
+
       if (gameId) {
-        // Use word length from event data, or from game object, or default to 5
-        const wordLength = data?.wordLength || game?.wordLength || 5;
-        const maxAttempts = data?.maxAttempts || game?.maxAttempts || 6;
-        const firstLetter = data?.firstLetter;
+        // Use word length from event data, or from stored data, or from game object, or default to 5
+        const wordLength = data?.wordLength || gameStartData?.wordLength || game?.wordLength || 5;
+        const maxAttempts = data?.maxAttempts || gameStartData?.maxAttempts || game?.maxAttempts || 6;
+        const firstLetter = data?.firstLetter || gameStartData?.firstLetter;
         console.log('[MultiplayerGame] Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
         startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+
+        // Clear stored data after successful game start
+        setGameStartData(null);
       }
     };
 
@@ -249,6 +273,17 @@ const MultiplayerGame = () => {
       });
     };
 
+    const handleNicknameUpdated = (data: { userId: string; nickname: string }) => {
+      console.log('[MultiplayerGame] nickname_updated event:', data);
+      setPlayers((prev) =>
+        prev.map(p =>
+          p.id === data.userId
+            ? { ...p, nickname: data.nickname }
+            : p
+        )
+      );
+    };
+
     // Subscribe to events
     if (socket) {
       socket.on('player_joined', handlePlayerJoined);
@@ -257,6 +292,7 @@ const MultiplayerGame = () => {
       socket.on('game_started', handleGameStarted);
       socket.on('game_finished', handleGameFinished);
       socket.on('player_progress', handlePlayerProgress);
+      socket.on('nickname_updated', handleNicknameUpdated);
     }
 
     return () => {
@@ -267,6 +303,7 @@ const MultiplayerGame = () => {
         socket.off('game_started', handleGameStarted);
         socket.off('game_finished', handleGameFinished);
         socket.off('player_progress', handlePlayerProgress);
+        socket.off('nickname_updated', handleNicknameUpdated);
       }
     };
   }, [socket, gameId, startGame, emit]);
@@ -293,9 +330,29 @@ const MultiplayerGame = () => {
 
   // Handle countdown complete
   const handleCountdownComplete = () => {
-    // Note: This callback is typically not used because handleGameStarted already sets playing phase
-    // But keeping it for backwards compatibility
-    console.log('[MultiplayerGame] handleCountdownComplete - this should not be called, game_started should handle it');
+    // Prevent multiple executions due to React Strict Mode or component remounting
+    if (countdownCompleted) {
+      console.log('[MultiplayerGame] handleCountdownComplete - already executed, skipping');
+      return;
+    }
+
+    // Fallback: If game_started event wasn't received, transition to playing phase anyway
+    // This can happen due to network issues or timing problems
+    console.log('[MultiplayerGame] handleCountdownComplete - game_started event may not have been received, using fallback');
+
+    setCountdownCompleted(true);
+
+    if (gamePhase === 'countdown') {
+      setGamePhase('playing');
+      if (gameId) {
+        // Use stored game start data from game_starting event, fallback to game object
+        const wordLength = gameStartData?.wordLength || game?.wordLength || 5;
+        const maxAttempts = gameStartData?.maxAttempts || game?.maxAttempts || 6;
+        const firstLetter = gameStartData?.firstLetter;
+        console.log('[MultiplayerGame] Fallback: Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
+        startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+      }
+    }
   };
 
   // Handle keyboard click

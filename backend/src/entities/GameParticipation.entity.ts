@@ -3,7 +3,7 @@ import { Game } from './Game.entity';
 import { User } from './User.entity';
 
 @Entity('game_participations')
-@Index('game_user_index', ['gameId', 'userId'])
+@Index('unique_user_game', ['userId', 'gameId'], { unique: true })
 @Index('game_score_index', ['gameId', 'score'])
 export class GameParticipation {
   @PrimaryGeneratedColumn('uuid')
@@ -42,6 +42,9 @@ export class GameParticipation {
 
   @Column({ name: 'is_eliminated', default: false })
   isEliminated: boolean;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  nickname: string | null;
 
   @CreateDateColumn({ name: 'joined_at' })
   joinedAt: Date;

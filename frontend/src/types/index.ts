@@ -118,6 +118,7 @@ export interface Player {
   id: string;
   oderId?: string;
   username: string;
+  nickname?: string | null;
   avatarUrl?: string;
   avatar?: string;
   found: boolean;

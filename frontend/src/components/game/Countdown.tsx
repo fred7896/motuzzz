@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import './Countdown.less';
 
 interface CountdownProps {
@@ -8,10 +8,14 @@ interface CountdownProps {
 
 const Countdown = ({ onComplete, duration = 4 }: CountdownProps) => {
   const [count, setCount] = useState(duration);
+  const hasCompletedRef = useRef(false);
 
   useEffect(() => {
     if (count === 0) {
-      onComplete();
+      if (!hasCompletedRef.current) {
+        hasCompletedRef.current = true;
+        onComplete();
+      }
       return;
     }
 

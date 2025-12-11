@@ -1521,6 +1521,73 @@ class GameService {
       bestScore,
     };
   }
+
+  /**
+   * Récupère toutes les participations d'une partie
+   *
+   * @param gameId - L'identifiant de la partie
+   * @returns La liste des participations
+   */
+  async getGameParticipations(gameId: string): Promise<GameParticipation[]> {
+    return await this.participationRepository.find({
+      where: { gameId },
+      relations: ['user'],
+    });
+  }
+
+  /**
+   * Met à jour le nickname d'un joueur dans sa participation à une partie
+   *
+   * @param gameId - L'identifiant de la partie
+   * @param userId - L'identifiant de l'utilisateur
+   * @param nickname - Le nouveau nickname
+   * @returns La participation mise à jour
+   */
+  async updateParticipationNickname(
+    gameId: string,
+    userId: string,
+    nickname: string
+  ): Promise<GameParticipation> {
+    const participation = await this.participationRepository.findOne({
+      where: { gameId, userId },
+    });
+
+    if (!participation) {
+      throw new Error('Participation non trouvée');
+    }
+
+    participation.nickname = nickname;
+    await this.participationRepository.save(participation);
+
+    logger.info('Nickname de participation mis à jour', {
+      gameId,
+      userId,
+      nickname,
+    });
+
+    return participation;
+  }
+
+  /**
+   * Met à jour le gameNickname par défaut d'un utilisateur
+   *
+   * @param userId - L'identifiant de l'utilisateur
+   * @param gameNickname - Le nouveau nickname par défaut
+   */
+  async updateUserGameNickname(
+    userId: string,
+    gameNickname: string
+  ): Promise<void> {
+    await this.userRepository.update(
+      { id: userId },
+      { gameNickname }
+    );
+
+    logger.info('Game nickname utilisateur mis à jour', {
+      userId,
+      gameNickname,
+    });
+  }
 }
 
 // ==========================================

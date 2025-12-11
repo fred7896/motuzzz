@@ -10,6 +10,7 @@
 
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { User } from '../entities/User.entity';
+import { GameStatus } from '../entities/Game.entity';
 import gameService from '../services/game.service';
 import achievementService from '../services/achievement.service';
 import cacheService from '../services/cache.service';
@@ -75,6 +76,16 @@ interface SubmitGuessData {
 interface GetGamePlayersData {
   /** Identifiant de la partie */
   gameId: string;
+}
+
+/**
+ * Données pour mettre à jour le nickname
+ */
+interface UpdateNicknameData {
+  /** Identifiant de la partie */
+  gameId: string;
+  /** Nouveau nickname */
+  nickname: string;
 }
 
 /**
@@ -180,6 +191,9 @@ export default function gameSocketHandler(
       // Rejoindre la partie via le service
       const participation = await gameService.joinGame(gameId, user.id);
 
+      // Récupérer les informations de la partie
+      const game = await gameService.getGameById(gameId);
+
       // Rejoindre la room Socket.io
       socket.join(getRoom(gameId));
 
@@ -198,6 +212,22 @@ export default function gameSocketHandler(
           avatarUrl: user.avatarUrl,
         },
       });
+
+      // Si la partie est déjà active, émettre game_started au joueur qui rejoint
+      // pour qu'il puisse démarrer immédiatement (utile en cas de reconnexion)
+      if (game && game.status === GameStatus.ACTIVE && game.startedAt) {
+        socket.emit('game_started', {
+          startTime: game.startedAt.toISOString(),
+          wordLength: game.word.length,
+          maxAttempts: game.maxAttempts,
+          firstLetter: game.word[0],
+        });
+
+        logger.info('Partie déjà active, envoi de game_started au joueur', {
+          gameId,
+          userId: user.id,
+        });
+      }
 
       // Callback de succès (si fourni)
       if (callback && typeof callback === 'function') {
@@ -358,23 +388,33 @@ export default function gameSocketHandler(
       // Émettre le compte à rebours à tous les joueurs de la room
       io.to(getRoom(gameId)).emit('game_starting', {
         countdown: COUNTDOWN_SECONDS,
+        wordLength: game.word.length,
+        maxAttempts: game.maxAttempts,
+        firstLetter: game.word[0],
       });
 
       logger.info('Compte à rebours lancé', { gameId });
 
       // Après le délai, notifier que la partie a commencé
       setTimeout(() => {
-        io.to(getRoom(gameId)).emit('game_started', {
-          startTime: game.startedAt!.toISOString(),
-          wordLength: game.word.length,
-          maxAttempts: game.maxAttempts,
-          firstLetter: game.word[0],
-        });
+        try {
+          io.to(getRoom(gameId)).emit('game_started', {
+            startTime: game.startedAt!.toISOString(),
+            wordLength: game.word.length,
+            maxAttempts: game.maxAttempts,
+            firstLetter: game.word[0],
+          });
 
-        logger.info('Partie démarrée', {
-          gameId,
-          startTime: game.startedAt,
-        });
+          logger.info('Partie démarrée', {
+            gameId,
+            startTime: game.startedAt,
+          });
+        } catch (error) {
+          logger.error('Erreur lors de l\'émission de game_started', {
+            gameId,
+            error: error instanceof Error ? error.message : 'Erreur inconnue',
+          });
+        }
       }, COUNTDOWN_DELAY);
 
       callback({ success: true });
@@ -522,15 +562,33 @@ export default function gameSocketHandler(
       // Récupérer les sockets dans la room
       const sockets = await io.in(getRoom(gameId)).fetchSockets();
 
-      // Extraire les informations utilisateur de chaque socket
-      const players = sockets.map((s: any) => {
+      // Récupérer les participations pour avoir les nicknames
+      const participations = await gameService.getGameParticipations(gameId);
+      const participationMap = new Map(
+        participations.map(p => [p.userId, p])
+      );
+
+      // Utiliser un Map pour dédupliquer les joueurs par userId
+      const playersMap = new Map();
+
+      sockets.forEach((s: any) => {
         const socketUser = s.user as User | undefined;
-        return socketUser ? {
-          id: socketUser.id,
-          username: socketUser.username,
-          avatarUrl: socketUser.avatarUrl,
-        } : null;
-      }).filter((p): p is NonNullable<typeof p> => p !== null);
+        if (!socketUser) return;
+
+        // Ne pas ajouter si déjà présent
+        if (!playersMap.has(socketUser.id)) {
+          const participation = participationMap.get(socketUser.id);
+          playersMap.set(socketUser.id, {
+            id: socketUser.id,
+            username: socketUser.username,
+            avatarUrl: socketUser.avatarUrl,
+            nickname: participation?.nickname || socketUser.gameNickname || null,
+          });
+        }
+      });
+
+      // Convertir le Map en array
+      const players = Array.from(playersMap.values());
 
       callback({
         success: true,
@@ -552,6 +610,89 @@ export default function gameSocketHandler(
   // ==========================================
   // Gestion de la déconnexion
   // ==========================================
+
+  /**
+   * Événement: update_nickname
+   *
+   * Permet à un joueur de mettre à jour son nickname pour une partie.
+   * Le nickname est sauvegardé dans GameParticipation et dans le profil utilisateur.
+   *
+   * @emits nickname_updated - Aux autres joueurs de la partie
+   */
+  socket.on('update_nickname', async (
+    data: UpdateNicknameData,
+    callback?: (response: SocketResponse) => void
+  ) => {
+    const { gameId, nickname } = data;
+
+    logger.debug('Mise à jour du nickname', {
+      gameId,
+      userId: user.id,
+      nickname,
+    });
+
+    try {
+      // Validation du nickname
+      if (!nickname || nickname.trim().length === 0) {
+        if (callback && typeof callback === 'function') {
+          callback({
+            success: false,
+            error: 'Le pseudo ne peut pas être vide',
+          });
+        }
+        return;
+      }
+
+      if (nickname.length > 50) {
+        if (callback && typeof callback === 'function') {
+          callback({
+            success: false,
+            error: 'Le pseudo ne peut pas dépasser 50 caractères',
+          });
+        }
+        return;
+      }
+
+      // Mettre à jour le nickname dans la participation
+      await gameService.updateParticipationNickname(gameId, user.id, nickname);
+
+      // Mettre à jour le gameNickname de l'utilisateur pour les futures parties
+      await gameService.updateUserGameNickname(user.id, nickname);
+
+      logger.info('Nickname mis à jour', {
+        gameId,
+        userId: user.id,
+        nickname,
+      });
+
+      // Notifier tous les joueurs de la room
+      io.to(getRoom(gameId)).emit('nickname_updated', {
+        userId: user.id,
+        nickname,
+      });
+
+      // Callback de succès
+      if (callback && typeof callback === 'function') {
+        callback({
+          success: true,
+          data: { nickname },
+        });
+      }
+    } catch (error: any) {
+      logger.error('Erreur lors de la mise à jour du nickname', {
+        gameId,
+        userId: user.id,
+        error: error.message,
+      });
+
+      if (callback && typeof callback === 'function') {
+        callback({
+          success: false,
+          error: error.message || 'Erreur lors de la mise à jour du pseudo',
+        });
+      }
+    }
+  });
 
   /**
    * À la déconnexion, notifier les rooms que le joueur a quitté

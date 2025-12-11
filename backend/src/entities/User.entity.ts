@@ -24,6 +24,9 @@ export class User {
   @Column({ name: 'elo_rating', default: 1000 })
   eloRating: number;
 
+  @Column({ name: 'game_nickname', type: 'varchar', length: 50, nullable: true })
+  gameNickname: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
