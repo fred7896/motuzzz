@@ -32,6 +32,7 @@ const MultiplayerGame = () => {
   const [error, setError] = useState<string | null>(null);
   const [gameRankings, setGameRankings] = useState<any[] | null>(null);
   const [finalWord, setFinalWord] = useState<string | null>(null);
+  const [finalWords, setFinalWords] = useState<string[] | null>(null);
   const [otherPlayersProgress, setOtherPlayersProgress] = useState<Map<string, {
     username: string;
     attempts: number;
@@ -211,7 +212,7 @@ const MultiplayerGame = () => {
       }
     };
 
-    const handleGameFinished = (data: { rankings: any[]; word?: string }) => {
+    const handleGameFinished = (data: { rankings: any[]; word?: string; words?: string[] }) => {
       console.log('[MultiplayerGame] Game finished event received:', data);
       console.log('[MultiplayerGame] Rankings received:', data.rankings);
       console.log('[MultiplayerGame] Current phase:', gamePhase);
@@ -239,6 +240,7 @@ const MultiplayerGame = () => {
       // Store rankings and final word in separate states
       setGameRankings(uniqueRankings);
       setFinalWord(data.word || null);
+      setFinalWords(data.words || (data.word ? [data.word] : null));
     };
 
     const handlePlayerProgress = (data: {
@@ -375,6 +377,12 @@ const MultiplayerGame = () => {
   const handleKeyClick = (key: string) => {
     console.log('[MultiplayerGame] Key clicked:', key);
     handleKeyPress(key);
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs.toString().padStart(2, '0')}s`;
   };
 
   if (error) {
@@ -529,6 +537,7 @@ const MultiplayerGame = () => {
     console.log('[MultiplayerGame] Rendering finished phase');
     console.log('[MultiplayerGame] Rankings:', gameRankings);
     console.log('[MultiplayerGame] Final word:', finalWord);
+    console.log('[MultiplayerGame] Final words:', finalWords);
 
     return (
       <div className="game-page game-finished">
@@ -555,7 +564,21 @@ const MultiplayerGame = () => {
           <div className="results-container">
             <h2>Partie terminée</h2>
 
-            {finalWord && (
+            {finalWords && finalWords.length > 0 ? (
+              <div className="final-words-list">
+                <h3>Solution</h3>
+                <div className="words-grid">
+                  {finalWords.map((word, index) => {            
+                    return (
+                      <div key={index} className={`final-word-item `}>
+                        <span className="word-label">Mot {index + 1}</span>
+                        <span className="word-value">{word}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : finalWord && (
               <div className="final-word">
                 <span className="label">Mot final :</span>
                 <span className="word">{finalWord}</span>
@@ -576,23 +599,26 @@ const MultiplayerGame = () => {
                         className={`ranking-item ${isCurrentUser ? 'current-user' : ''} ${rankClass}`}
                       >
                         <div className="rank">
-                          {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
+                          {`${index + 1}`}
                         </div>
                         <div className="player-info">
                           <div className="username">
-                            {ranking.username}
+                            {ranking.nickname ? (
+                              <>
+                                {ranking.nickname} <span className="real-username">({ranking.username})</span>
+                              </>
+                            ) : (
+                              ranking.username
+                            )}
                             {isCurrentUser && <span className="you-badge">Vous</span>}
                           </div>
                           <div className="stats">
-                            <span className={`status ${ranking.found ? 'found' : 'eliminated'}`}>
-                              {ranking.found ? 'Trouvé' : 'Éliminé'}
-                            </span>
                             {ranking.found && (
                               <>
                                 <span className="attempts">{ranking.attempts} essais</span>
                                 <span className="score">{ranking.score} pts</span>
                                 {ranking.completionTime && (
-                                  <span className="time">⏱️ {Math.round(ranking.completionTime)}s</span>
+                                  <span className="time">⏱️ {formatTime(Math.round(ranking.completionTime))}</span>
                                 )}
                               </>
                             )}

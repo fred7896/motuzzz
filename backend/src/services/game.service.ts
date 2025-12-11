@@ -84,6 +84,7 @@ export interface ParticipantResult {
   user: {
     id: string;
     username: string;
+    nickname: string | null;
     avatarUrl: string | null;
   };
   score: number;
@@ -100,6 +101,7 @@ export interface GameResults {
   game: Game | null;
   rankings: ParticipantResult[];
   word?: string;
+  words?: string[];
 }
 
 /**
@@ -1060,6 +1062,7 @@ class GameService {
       user: {
         id: p.user.id,
         username: p.user.username,
+        nickname: p.nickname,
         avatarUrl: p.user.avatarUrl,
       },
       score: p.score,
@@ -1085,6 +1088,7 @@ class GameService {
     // Inclure le mot seulement si demandé et si la partie est terminée
     if (includeWord && game?.status === GameStatus.FINISHED) {
       results.word = game.word;
+      results.words = game.words || [game.word];
     }
 
     return results;

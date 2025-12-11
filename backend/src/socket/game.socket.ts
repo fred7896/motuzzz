@@ -479,6 +479,7 @@ export default function gameSocketHandler(
             wordsFound: result.wordsFound,
             totalWords: result.totalWords,
             nextWordLength: result.nextWordLength,
+            nextWordFirstLetter: result.nextWordFirstLetter,
           },
         });
 
@@ -735,6 +736,7 @@ async function checkAndEmitGameFinished(
           rank: r.rank,
           userId: r.user.id,
           username: r.user.username,
+          nickname: (r.user as any).nickname,
           avatarUrl: r.user.avatarUrl,
           score: r.score,
           attempts: r.attempts,
@@ -742,6 +744,7 @@ async function checkAndEmitGameFinished(
           found: r.found,
         })),
         word: results.word,
+        words: results.words,
       });
 
       // Vérifier les achievements pour chaque joueur
