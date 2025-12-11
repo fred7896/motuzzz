@@ -173,14 +173,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Initialize a new game
    */
   initGame: (mode: GameMode, gameId?: string, wordLength?: number, maxAttempts?: number, firstLetter?: string) => {
-    console.log('[gameStore] initGame called with mode:', mode, 'wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
     // Generate target word for practice mode
     // For daily mode, word will be set later after fetching from backend
     const targetWord = mode === 'practice' ? practiceService.generateRandomWord(wordLength) : null;
     const finalWordLength = wordLength || targetWord?.length || DEFAULT_WORD_LENGTH;
     const finalMaxAttempts = maxAttempts || MAX_ATTEMPTS;
     const finalFirstLetter = firstLetter || (targetWord ? targetWord[0] : null);
-    console.log('[gameStore] targetWord:', targetWord, 'finalWordLength:', finalWordLength, 'finalMaxAttempts:', finalMaxAttempts, 'finalFirstLetter:', finalFirstLetter);
 
     set({
       ...initialState,
@@ -190,7 +188,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       wordLength: finalWordLength,
       maxAttempts: finalMaxAttempts,
       firstLetter: finalFirstLetter,
-      status: (mode === 'practice' || mode === 'daily') ? 'in_progress' : 'waiting',
+      status: 'in_progress',
       grid: createEmptyGrid(finalWordLength, finalMaxAttempts, finalFirstLetter || undefined),
       keyboard: createEmptyKeyboard(),
       currentGuess: finalFirstLetter || '',

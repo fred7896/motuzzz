@@ -27,9 +27,10 @@ export const useSocket = () => {
       connectSocket();
     }
 
+    // Do NOT disconnect on unmount to persist connection across pages
+    // The socket service handles singleton connection
     return () => {
-      // Cleanup on unmount
-      disconnectSocket();
+      // Optional: remove listeners but keep connection
     };
   }, [isAuthenticated]);
 

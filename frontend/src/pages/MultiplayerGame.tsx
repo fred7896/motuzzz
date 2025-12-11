@@ -195,7 +195,16 @@ const MultiplayerGame = () => {
         const maxAttempts = data?.maxAttempts || gameStartData?.maxAttempts || game?.maxAttempts || 6;
         const firstLetter = data?.firstLetter || gameStartData?.firstLetter;
         console.log('[MultiplayerGame] Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
-        startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+        
+        // Only call startGame if we are NOT already in playing phase or if the game parameters have changed
+        // This prevents resetting the game state (and clearing the input) if the event is received multiple times
+        // or if the component re-renders
+        const currentGameStore = useGameStore.getState();
+        if (currentGameStore.status !== 'in_progress' || currentGameStore.wordLength !== wordLength) {
+             startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+        } else {
+            console.log('[MultiplayerGame] Game already in progress with correct parameters, skipping startGame');
+        }
 
         // Clear stored data after successful game start
         setGameStartData(null);
@@ -350,13 +359,21 @@ const MultiplayerGame = () => {
         const maxAttempts = gameStartData?.maxAttempts || game?.maxAttempts || 6;
         const firstLetter = gameStartData?.firstLetter;
         console.log('[MultiplayerGame] Fallback: Starting game with wordLength:', wordLength, 'maxAttempts:', maxAttempts, 'firstLetter:', firstLetter);
-        startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+        
+        // Only call startGame if we are NOT already in playing phase or if the game parameters have changed
+        const currentGameStore = useGameStore.getState();
+        if (currentGameStore.status !== 'in_progress' || currentGameStore.wordLength !== wordLength) {
+             startGame('multiplayer', gameId, wordLength, maxAttempts, firstLetter);
+        } else {
+            console.log('[MultiplayerGame] Game already in progress with correct parameters, skipping startGame (fallback)');
+        }
       }
     }
   };
 
   // Handle keyboard click
   const handleKeyClick = (key: string) => {
+    console.log('[MultiplayerGame] Key clicked:', key);
     handleKeyPress(key);
   };
 

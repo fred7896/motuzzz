@@ -111,13 +111,26 @@ export const useGame = (gameId?: string) => {
    * Handle guess submission
    */
   const handleSubmit = useCallback(async () => {
-    if (isGameOver || isRevealing) return;
+    console.log('[useGame] handleSubmit called', {
+      isGameOver,
+      isRevealing,
+      currentGuess,
+      wordLength: useGameStore.getState().wordLength,
+      mode,
+      gameId
+    });
+
+    if (isGameOver || isRevealing) {
+      console.log('[useGame] handleSubmit blocked: game over or revealing');
+      return;
+    }
 
     // Get word length from store
     const { wordLength } = useGameStore.getState();
 
     // Validate guess length
     if (currentGuess.length !== wordLength) {
+      console.log('[useGame] handleSubmit blocked: invalid length', currentGuess.length, wordLength);
       addToast(`Le mot doit faire ${wordLength} lettres`, 'warning');
       return;
     }
@@ -182,12 +195,22 @@ export const useGame = (gameId?: string) => {
       }
     } else {
       // Multiplayer mode: send to server first for validation
+      console.log('[useGame] handleSubmit: Multiplayer mode detected', { gameId });
+
+      if (!gameId) {
+        console.error('[useGame] handleSubmit: gameId is missing in multiplayer mode');
+        addToast('Erreur: ID de partie manquant', 'error');
+        return;
+      }
+
       if (gameId) {
         // Send the current guess to server (don't submit to store yet)
         const guessWord = currentGuess;
 
         // Set loading state to prevent multiple submissions
         setLoading(true);
+        
+        console.log('[useGame] Calling submitGuess via socket', { gameId, guessWord });
 
         submitGuess(gameId, guessWord, (response: any) => {
           console.log('[useGame] Submit guess response:', response);

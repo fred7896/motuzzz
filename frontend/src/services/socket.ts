@@ -179,10 +179,40 @@ export const socketEmit = {
   },
 
   submitGuess: (gameId: string, guess: string, callback?: (response: any) => void) => {
+    console.log('[SocketService] submitGuess called', { gameId, guess, socketConnected: socket?.connected, socketId: socket?.id });
+    
+    // Auto-reconnect if socket is null or disconnected
+    if (!socket || !socket.connected) {
+      console.warn('[SocketService] Socket disconnected, attempting to reconnect...');
+      connectSocket();
+      
+      // Wait a brief moment for connection
+      setTimeout(() => {
+        if (socket && socket.connected) {
+          console.log('[SocketService] Reconnected successfully, emitting submit_guess');
+          if (callback) {
+            socket.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess }, (response: any) => {
+              console.log('[SocketService] submitGuess callback received', response);
+              callback(response);
+            });
+          } else {
+            socket.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess });
+          }
+        } else {
+          console.error('[SocketService] Failed to reconnect socket');
+          if (callback) callback({ success: false, error: 'Socket connection failed' });
+        }
+      }, 1000);
+      return;
+    }
+
     if (callback) {
-      socket?.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess }, callback);
+      socket.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess }, (response: any) => {
+        console.log('[SocketService] submitGuess callback received', response);
+        callback(response);
+      });
     } else {
-      socket?.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess });
+      socket.emit(SocketEvents.SUBMIT_GUESS, { gameId, guess });
     }
   },
 

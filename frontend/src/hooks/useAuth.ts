@@ -37,9 +37,8 @@ export const useAuth = () => {
   useEffect(() => {
     if (isAuthenticated) {
       connectSocket();
-    } else {
-      disconnectSocket();
     }
+    // Do not disconnect on unmount or re-render, only on explicit logout
   }, [isAuthenticated]);
 
   /**
