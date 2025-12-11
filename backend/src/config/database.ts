@@ -33,6 +33,10 @@ export const AppDataSource = new DataSource({
     Word,
     RefreshToken
   ],
-  migrations: [],
+  migrations: [
+    process.env.NODE_ENV === 'production'
+      ? 'dist/migrations/*.js'
+      : 'src/migrations/*.ts'
+  ],
   subscribers: [],
 });

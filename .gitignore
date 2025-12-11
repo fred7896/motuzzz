@@ -60,3 +60,4 @@ frontend/build/
 # Backend specific (if not using sub-gitignore)
 # backend/dist/
 # backend/build/
+DEPLOYMENT.md
