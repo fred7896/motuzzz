@@ -27,7 +27,8 @@
 }
 
 .history-panel {
-    display: flex;
+    display: none;
+    // display: flex;
     flex-direction: column;
     gap: @spacing-md;
     min-width: 280px;
@@ -340,6 +341,16 @@
             .flex-column();
             gap: @spacing-sm;
             margin-bottom: @spacing-lg;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: @spacing-md;
+            padding: @spacing-md;
+            border-radius: @radius-md;
+            transition: all 0.2s ease;
+
             &:nth-child(1) {
                 border: 3px solid @border-light;
             }
@@ -359,41 +370,6 @@
                 background-color: @color-absent;
                 .dark-mode( {
                     background-color: @color-absent-dark;
-                });
-            }
-        }
-
-        .ranking-item {
-            display: flex;
-            align-items: center;
-            gap: @spacing-md;
-            padding: @spacing-md;
-            border-radius: @radius-md;
-            transition: all 0.2s ease;
-
-            &.current-user {
-                border-color: @color-primary;
-                background-color: fade(@color-primary, 10%);
-            }
-
-            &.gold .rank {
-                background-color: @color-correct;
-                .dark-mode( {
-                    background-color: @color-correct-dark;
-                });
-            }
-
-            &.silver .rank {
-                background-color: @color-correct;
-                .dark-mode( {
-                    background-color: @color-correct-dark;
-                });
-            }
-
-            &.bronze .rank {
-                background-color: @color-correct;
-                .dark-mode( {
-                    background-color: @color-correct-dark;
                 });
             }
 

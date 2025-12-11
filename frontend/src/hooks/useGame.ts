@@ -50,6 +50,7 @@ export const useGame = (gameId?: string) => {
     setLoading,
     setError,
     clearError,
+    setTransitioning,
   } = useGameStore();
 
   // Join game on mount
@@ -251,6 +252,9 @@ export const useGame = (gameId?: string) => {
 
               addToast(`Mot ${wordsFound}/${totalWords} trouvé ! Mot suivant : ${nextWordLength} lettres`, 'success');
 
+              // Set transitioning state to true to prevent spectator view flash
+              setTransitioning(true);
+
               // Reset game for next word
               setTimeout(() => {
                 resetGame();
@@ -258,6 +262,8 @@ export const useGame = (gameId?: string) => {
                   const { maxAttempts } = useGameStore.getState();
                   initGame('multiplayer', gameId, nextWordLength, maxAttempts, nextWordFirstLetter);
                 }
+                // Reset transitioning state
+                setTransitioning(false);
               }, 2000); // 2 secondes de pause entre les mots
             }
             // Check if all words found (game completed)

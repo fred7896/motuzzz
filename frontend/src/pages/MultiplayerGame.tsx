@@ -51,7 +51,7 @@ const MultiplayerGame = () => {
   } = useGame(gameId);
 
   // Get multi-word progress and elimination status from store
-  const { wordsFound, totalWords, isEliminated, previousWordsHistory, wordLength, maxAttempts } = useGameStore();
+  const { wordsFound, totalWords, isEliminated, isGameOver, isWinner, previousWordsHistory, wordLength, maxAttempts, isTransitioning } = useGameStore();
 
   // Load game data
   useEffect(() => {
@@ -445,9 +445,15 @@ const MultiplayerGame = () => {
           </div>
         )}
 
+        {!isEliminated && wordsFound === totalWords && totalWords > 0 && gamePhase === 'playing' && (
+          <div className="spectator-banner success">
+            <p>🎉 Félicitations ! Vous avez trouvé tous les mots !</p>
+            <p className="spectator-message">En attente des autres joueurs...</p>
+          </div>
+        )}
+
         <div className="game-content-with-history">
-          {/* History panel - always visible in multi-word games */}
-          {totalWords > 1 && (
+          {/* {totalWords > 1 && (
             <div className="history-panel">
               <div className="history-panel__title">Historique des mots</div>
               <div className="history-panel__grids">
@@ -469,24 +475,85 @@ const MultiplayerGame = () => {
                 )}
               </div>
             </div>
-          )}
+          )} */}
 
           {/* Main game area */}
           <div className="game-main-area">
-            <div className="game-board">
-              <Grid grid={grid} isRevealing={isRevealing} />
-            </div>
+            {/* Show main grid and keyboard if playing OR transitioning */}
+            {(!isEliminated && !isWinner && wordsFound < totalWords) || isTransitioning ? (
+              <>
+                <div className="game-board">
+                  <Grid grid={grid} isRevealing={isRevealing} />
+                </div>
 
-            {!isEliminated && (
-              <div className="game-keyboard">
-                <Keyboard keyboard={keyboard} onKeyClick={handleKeyClick} />
-              </div>
-            )}
-
-            {isEliminated && (
+                <div className="game-keyboard">
+                  <Keyboard keyboard={keyboard} onKeyClick={handleKeyClick} />
+                </div>
+              </>
+            ) : (
+              /* Spectator View (Eliminated or Finished) */
               <div className="spectator-info">
-                <p>La partie continue pour les autres joueurs</p>
-                <p>Nombre de joueurs actifs : {Array.from(otherPlayersProgress.values()).filter(p => !p.found).length}</p>
+                {isEliminated ? (
+                  <div className="spectator-header">
+                    <h3>Vous avez été éliminé</h3>
+                    <p>La partie continue pour les autres joueurs...</p>
+                  </div>
+                ) : (
+                  <div className="spectator-header">
+                    <h3>Vous avez terminé !</h3>
+                    <p>En attente des autres joueurs...</p>
+                  </div>
+                )}
+
+                {/* Classement provisoire */}
+                {players.length > 0 ? (
+                  <div className="provisional-rankings">
+                    <h4>Classement provisoire</h4>
+                    <div className="rankings-list mini">
+                      {players
+                        .sort((a, b) => {
+                          // Joueurs qui ont terminé en premier
+                          if (a.found && !b.found) return -1;
+                          if (!a.found && b.found) return 1;
+                          // Si les deux ont terminé ou non, trier par nombre de tentatives
+                          return (a.attempts || 0) - (b.attempts || 0);
+                        })
+                        .map((player, index) => {
+                          const isCurrentPlayer = player.id === user?.id;
+                          const otherProgress = otherPlayersProgress.get(player.id);
+
+                          return (
+                            <div key={player.id} className={`ranking-item mini ${isCurrentPlayer ? 'current-user' : ''}`}>
+                              <div className="rank">{index + 1}</div>
+                              <div className="player-info">
+                                <div className="username">
+                                  {player.username}
+                                  {isCurrentPlayer && <span className="you-badge">Vous</span>}
+                                </div>
+                                <div className="stats">
+                                  {player.found ? (
+                                    <span className="status completed">✓ Terminé</span>
+                                  ) : otherProgress ? (
+                                    <span className="status in-progress">
+                                      Mot {otherProgress.currentWordIndex + 1}/{totalWords} - {otherProgress.attempts} essais
+                                    </span>
+                                  ) : isCurrentPlayer ? (
+                                    <span className="status in-progress">
+                                      Mot {wordsFound + 1}/{totalWords}
+                                    </span>
+                                  ) : (
+                                    <span className="status in-progress">En cours...</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                ) : (
+                  <p>Aucun joueur à afficher</p>
+                )}
 
                 {/* Affichage des grilles des autres joueurs */}
                 {otherPlayersProgress.size > 0 && (
@@ -625,9 +692,14 @@ const MultiplayerGame = () => {
                                 )}
                               </>
                             )}
-                            {ranking.eloChange !== undefined && ranking.eloChange !== null && (
-                              <span className={`elo-change ${ranking.eloChange >= 0 ? 'positive' : 'negative'}`}>
-                                {ranking.eloChange > 0 ? '+' : ''}{ranking.eloChange} ELO
+                            {ranking.eloRating !== undefined && (
+                              <span className="elo-rating">
+                                {ranking.eloRating} ELO
+                                {ranking.eloChange !== undefined && ranking.eloChange !== null && (
+                                  <span className={`elo-change ${ranking.eloChange >= 0 ? 'positive' : 'negative'}`}>
+                                    ({ranking.eloChange > 0 ? '+' : ''}{ranking.eloChange})
+                                  </span>
+                                )}
                               </span>
                             )}
                           </div>

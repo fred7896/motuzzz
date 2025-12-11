@@ -439,30 +439,44 @@ class GameService {
     }
 
     // 6. Créer la participation
-    const participation = this.participationRepository.create({
-      gameId,
-      userId,
-      attempts: 0,
-      found: false,
-      score: 0,
-      rank: null,
-      guesses: [],
-      finishedAt: null,
-      completionTimeSeconds: null,
-    });
+    try {
+      const participation = this.participationRepository.create({
+        gameId,
+        userId,
+        attempts: 0,
+        found: false,
+        score: 0,
+        rank: null,
+        guesses: [],
+        finishedAt: null,
+        completionTimeSeconds: null,
+      });
 
-    const savedParticipation = await this.participationRepository.save(participation);
-    
-    logger.info('Joueur a rejoint la partie', { 
-      gameId, 
-      userId, 
-      totalPlayers: currentPlayerCount + 1 
-    });
+      const savedParticipation = await this.participationRepository.save(participation);
+      
+      logger.info('Joueur a rejoint la partie', {
+        gameId,
+        userId,
+        totalPlayers: currentPlayerCount + 1
+      });
 
-    // 7. Mettre à jour le cache
-    await this.updateCachedPlayersCount(gameId);
+      // 7. Mettre à jour le cache
+      await this.updateCachedPlayersCount(gameId);
 
-    return savedParticipation;
+      return savedParticipation;
+    } catch (error: any) {
+      // Gérer le cas où une participation a été créée en parallèle (race condition)
+      if (error.code === 'ER_DUP_ENTRY' || error.message.includes('Duplicate entry')) {
+        logger.warn('Participation déjà existante détectée lors de la création (race condition)', { gameId, userId });
+        const existing = await this.participationRepository.findOne({
+          where: { gameId, userId }
+        });
+        if (existing) {
+          return existing;
+        }
+      }
+      throw error;
+    }
   }
 
   /**

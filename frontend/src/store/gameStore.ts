@@ -65,6 +65,9 @@ interface GameState {
   // Animation states
   isRevealing: boolean;
   revealingRow: number | null;
+  
+  // Transition state
+  isTransitioning: boolean;
 }
 
 // Game actions interface
@@ -96,6 +99,9 @@ interface GameActions {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   clearError: () => void;
+  
+  // Transition
+  setTransitioning: (transitioning: boolean) => void;
 }
 
 // Combined store type
@@ -163,6 +169,7 @@ const initialState: GameState = {
   error: null,
   isRevealing: false,
   revealingRow: null,
+  isTransitioning: false,
 };
 
 // Create game store
@@ -180,6 +187,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const finalMaxAttempts = maxAttempts || MAX_ATTEMPTS;
     const finalFirstLetter = firstLetter || (targetWord ? targetWord[0] : null);
 
+    // Preserve totalWords and wordsFound if already set (for multi-word games)
+    const { totalWords, wordsFound, currentWordIndex, previousWordsHistory } = get();
+    
     set({
       ...initialState,
       mode,
@@ -192,6 +202,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       grid: createEmptyGrid(finalWordLength, finalMaxAttempts, finalFirstLetter || undefined),
       keyboard: createEmptyKeyboard(),
       currentGuess: finalFirstLetter || '',
+      // Preserve multi-word state
+      totalWords: totalWords > 1 ? totalWords : 1,
+      wordsFound: wordsFound,
+      currentWordIndex: currentWordIndex,
+      previousWordsHistory: previousWordsHistory,
     });
   },
 
@@ -211,7 +226,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Reset game to initial state
    */
   resetGame: () => {
-    const { wordLength, maxAttempts, firstLetter } = get();
+    const { wordLength, maxAttempts, firstLetter, totalWords, wordsFound, currentWordIndex, previousWordsHistory } = get();
     set({
       ...initialState,
       wordLength,
@@ -220,6 +235,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       grid: createEmptyGrid(wordLength, maxAttempts, firstLetter || undefined),
       keyboard: createEmptyKeyboard(),
       currentGuess: firstLetter || '',
+      // Preserve multi-word state
+      totalWords,
+      wordsFound,
+      currentWordIndex,
+      previousWordsHistory,
     });
   },
 
@@ -491,6 +511,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    */
   clearHistory: () => {
     set({ previousWordsHistory: [] });
+  },
+  
+  /**
+   * Set transitioning state
+   */
+  setTransitioning: (transitioning: boolean) => {
+    set({ isTransitioning: transitioning });
   },
 }));
 

@@ -755,6 +755,8 @@ async function checkAndEmitGameFinished(
           attempts: r.attempts,
           completionTime: r.completionTime,
           found: r.found,
+          eloRating: r.user.eloRating,
+          eloChange: r.eloChange,
         })),
         word: results.word,
         words: results.words,
