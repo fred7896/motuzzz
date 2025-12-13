@@ -43,7 +43,7 @@ jobs:
       - name: Docker tag/push image backend
         env:
           # Chemins de destination (ex: ghcr.io/lunmy/motuzzz/prod/motuzzz/backend)
-          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}/backend
+          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/backend
         run: |
           docker tag ${{ env.REGISTRY_PATH }}/backend:latest ${{ env.REGISTRY_PATH_ENV }}:latest
           docker tag ${{ env.REGISTRY_PATH }}/backend:latest ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
@@ -74,7 +74,7 @@ jobs:
       - name: Docker tag/push image frontend
         env:
           # Chemins de destination (ex: ghcr.io/lunmy/motuzzz/prod/motuzzz/frontend)
-          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}/frontend
+          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/frontend
         run: |
           docker tag ${{ env.REGISTRY_PATH }}/frontend:latest ${{ env.REGISTRY_PATH_ENV }}:latest
           docker tag ${{ env.REGISTRY_PATH }}/frontend:latest ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
@@ -129,25 +129,15 @@ jobs:
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
-      - name: Clean old Backend images
-        uses: snok/container-retention-policy@v3.0.0
+      - name: Remove old packages
+        uses: smartsquaregmbh/delete-old-packages@v0.8.1
+        env:
+          PACKAGE_PATH: ${{ env.PACKAGE_NAME }}/${{ env.REGISTRY_ENV }}
         with:
-          account: ${{ github.repository_owner }}
-          token: ${{ secrets.GHCR_PAT }}
-          image-names: ${{ env.PACKAGE_NAME }} # motuzzz
-          cut-off: 7d
-          keep-n-most-recent: 3
-          filter-tags: ${{ vars.REGISTRY_ENV }}/*/backend*
-          dry-run: false
-
-      - name: Clean old Frontend images
-        uses: snok/container-retention-policy@v3.0.0
-        with:
-          account: ${{ github.repository_owner }}
-          token: ${{ secrets.GHCR_PAT }}
-
-          image-names: ${{ env.PACKAGE_NAME }} # motuzzz
-          cut-off: 7d
-          keep-n-most-recent: 3
-          filter-tags: ${{ vars.REGISTRY_ENV }}/*/frontend*
-          dry-run: false
+          token: ${{ secrets.PACKAGE_TOKEN }}
+          organization: lunmy
+          keep: 3
+          type: container
+          names: |
+            ${{ env.PACKAGE_PATH }}/backend
+            ${{ env.PACKAGE_PATH }}/frontend
