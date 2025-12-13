@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Docker build backend
-        run: docker build -t "${{ env.REGISTRY }}/${{ github.repository }}/${{ env.PACKAGE_NAME }}/backend:latest ./backend
+        run: docker build -t "${{ env.REGISTRY }}/${{ github.repository }}/${{ env.PACKAGE_NAME }}/backend:latest" ./backend
 
       - name: Docker build frontend
         run: docker build -f ./frontend/Dockerfile.prod -t "${{ env.REGISTRY }}/${{ github.repository }}/${{ env.PACKAGE_NAME }}/frontend:latest" ./frontend
