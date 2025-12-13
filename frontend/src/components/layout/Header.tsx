@@ -1,11 +1,15 @@
-import { Link, useNavigate } from 'react-router-dom';
+// import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUIStore } from '@/store/uiStore';
 
 const Header = () => {
-  const navigate = useNavigate();
+  // TODO: remove unused variable
+  // const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
-  const { openModal, toggleTheme, theme } = useUIStore();
+  // TODO: remove unused variable
+  // const { openModal, toggleTheme, theme } = useUIStore();
+  const { toggleTheme, theme } = useUIStore();
 
   const handleLogout = async () => {
     await logout();

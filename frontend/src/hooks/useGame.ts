@@ -48,7 +48,7 @@ export const useGame = (gameId?: string) => {
     submitGuess: storeSubmitGuess,
     processGuessResult,
     setLoading,
-    setError,
+    // setError,
     clearError,
     setTransitioning,
   } = useGameStore();

@@ -81,7 +81,8 @@ const FriendRequests: React.FC<FriendRequestsProps> = ({
     return date.toLocaleDateString();
   };
 
-  const totalRequests = requests.incoming.length + requests.outgoing.length;
+  // TODO: remove unused variable
+  // const totalRequests = requests.incoming.length + requests.outgoing.length;
 
   if (isLoading) {
     return (

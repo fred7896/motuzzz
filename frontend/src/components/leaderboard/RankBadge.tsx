@@ -90,7 +90,8 @@ const RankBadge: React.FC<RankBadgeProps> = ({
  */
 export const RankBadgeCompact: React.FC<Omit<RankBadgeProps, 'size'>> = ({
   rank,
-  animated = false,
+  // TODO: remove unused variable
+// animated = false,
   className = '',
 }) => {
   const getMedalEmoji = (): string | null => {

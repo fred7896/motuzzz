@@ -1,4 +1,6 @@
-import api, { tokenStorage, parseApiError, ApiError } from './api';
+// TODO: remove unused import
+// import api, { tokenStorage, parseApiError, ApiError } from './api';
+import api, { tokenStorage, parseApiError } from './api';
 import { User, AuthResponse, LoginCredentials, RegisterCredentials } from '@/types';
 
 // Auth API endpoints
@@ -21,7 +23,9 @@ const authService = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     try {
       const response = await api.post<AuthResponse>(AUTH_ENDPOINTS.LOGIN, credentials);
-      const { accessToken, refreshToken, user } = response.data;
+      // TODO: remove unused variable
+      // const { accessToken, refreshToken, user } = response.data;
+      const { accessToken, refreshToken } = response.data;
       
       // Store tokens
       tokenStorage.setTokens(accessToken, refreshToken);

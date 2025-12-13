@@ -1,5 +1,6 @@
 import { useEffect, useCallback, ReactNode } from 'react';
-import { useUIStore } from '@/store/uiStore';
+// TODO: remove unused import
+// import { useUIStore } from '@/store/uiStore';
 import './Modal.less';
 
 interface ModalProps {

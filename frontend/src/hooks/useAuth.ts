@@ -2,7 +2,9 @@ import { useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { LoginCredentials, RegisterCredentials } from '@/types';
-import { connectSocket, disconnectSocket } from '@/services/socket';
+// TODO: remove unused import
+// import { connectSocket, disconnectSocket } from '@/services/socket';
+import { connectSocket } from '@/services/socket';
 import authService from '@/services/auth.service';
 
 /**

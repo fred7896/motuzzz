@@ -1,4 +1,6 @@
-import api, { apiMethods, parseApiError, ApiError } from './api';
+// TODO: remove unused import
+// import api, { apiMethods, parseApiError, ApiError } from './api';
+import { apiMethods, parseApiError } from './api';
 import { LeaderboardEntry, LeaderboardPeriod } from '@/types';
 
 // ==========================================

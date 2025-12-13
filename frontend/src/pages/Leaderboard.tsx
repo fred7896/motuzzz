@@ -52,7 +52,8 @@ const Leaderboard = () => {
   const setStoreError = useLeaderboardStore((state) => state.setError);
   const isDataStale = useLeaderboardStore((state) => state.isDataStale);
   const lastUpdated = useLeaderboardStore((state) => state.lastUpdated);
-  const userRanks = useLeaderboardStore((state) => state.userRanks);
+  // TODO: remove unused variable
+  // const userRanks = useLeaderboardStore((state) => state.userRanks);
 
   // Constants
   const ITEMS_PER_PAGE = 50;

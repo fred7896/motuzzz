@@ -106,10 +106,11 @@ class DailyService {
   /**
    * Cache le mot du jour pour éviter les appels répétés
    */
-  private cacheWord(word: string, date: string): void {
-    this.cachedWord = word;
-    this.cachedDate = date;
-  }
+  // TODO: remove unused method
+  // private cacheWord(word: string, date: string): void {
+  //   this.cachedWord = word;
+  //   this.cachedDate = date;
+  // }
 
   /**
    * Récupère le mot caché (si disponible)

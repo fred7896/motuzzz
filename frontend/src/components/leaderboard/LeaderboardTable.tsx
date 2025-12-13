@@ -151,7 +151,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   /**
    * Render a single entry row
    */
-  const renderRow = (entry: LeaderboardEntry, index: number) => {
+  const renderRow = (entry: LeaderboardEntry /*, index: number */) => {
     const isCurrentUser = currentUserId === entry.user.id;
     const isTopThree = entry.rank <= 3;
 
@@ -247,7 +247,7 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         
         {!isLoading && entries.length === 0 && renderEmpty()}
         
-        {!isLoading && entries.length > 0 && entries.map((entry, index) => renderRow(entry, index))}
+        {!isLoading && entries.length > 0 && entries.map((entry) => renderRow(entry))}
       </div>
     </div>
   );

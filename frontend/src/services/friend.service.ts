@@ -1,7 +1,14 @@
 import { apiMethods, parseApiError } from './api';
+// TODO: remove unused import
+// import type { 
+//   Friend, 
+//   FriendRequest, 
+//   FriendRequestsResponse, 
+//   UserSearchResult, 
+//   FriendCounts 
+// } from '@/types';
 import type { 
   Friend, 
-  FriendRequest, 
   FriendRequestsResponse, 
   UserSearchResult, 
   FriendCounts 

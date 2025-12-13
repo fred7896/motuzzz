@@ -55,8 +55,6 @@ const AchievementCard: React.FC<AchievementCardProps> = ({
     points,
     unlocked,
     unlockedAt,
-    progress,
-    conditionValue,
     progressPercentage,
   } = achievement;
 

@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { apiMethods } from '@/services/api';
-import { UserProfile, GameResult } from '@/types';
-import { formatDate, getInitials, getAvatarColor, formatPercentage } from '@/utils/helpers';
+// TODO: remove unused import
+// import { UserProfile, GameResult } from '@/types';
+import { UserProfile } from '@/types';
+// TODO: remove unused import
+// import { formatDate, getInitials, getAvatarColor, formatPercentage } from '@/utils/helpers';
+import { formatDate, getInitials, getAvatarColor } from '@/utils/helpers';
 import './Profile.less';
 
 const Profile = () => {

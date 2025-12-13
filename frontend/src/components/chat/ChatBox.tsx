@@ -6,7 +6,9 @@
  */
 
 import React, { useState, useRef, useEffect, useCallback, memo } from 'react';
-import { useChat, MAX_MESSAGE_LENGTH, ChatMessageData } from '@/hooks/useChat';
+// TODO: remove unused import
+// import { useChat, MAX_MESSAGE_LENGTH, ChatMessageData } from '@/hooks/useChat';
+import { useChat, MAX_MESSAGE_LENGTH } from '@/hooks/useChat';
 import { useAuthStore } from '@/store/authStore';
 import { Message } from './Message';
 import './ChatBox.less';

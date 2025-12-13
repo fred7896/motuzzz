@@ -51,7 +51,9 @@ const MultiplayerGame = () => {
   } = useGame(gameId);
 
   // Get multi-word progress and elimination status from store
-  const { wordsFound, totalWords, isEliminated, isGameOver, isWinner, previousWordsHistory, wordLength, maxAttempts, isTransitioning } = useGameStore();
+  // TODO: remove unused variable
+  // const { wordsFound, totalWords, isEliminated, isGameOver, isWinner, previousWordsHistory, wordLength, maxAttempts, isTransitioning } = useGameStore();
+  const { wordsFound, totalWords, isEliminated, isWinner, previousWordsHistory, wordLength, maxAttempts, isTransitioning } = useGameStore();
 
   // Load game data
   useEffect(() => {
