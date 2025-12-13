@@ -88,12 +88,10 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
       - name: Write SSH Key to file
-        # Écrit le contenu du secret VPS_SSH_KEY dans un fichier temporaire
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_id_rsa
-          cat ~/.ssh/vps_id_rsa
-          chmod 600 ~/.ssh/vps_id_rsa # Sécurise le fichier
+          chmod 600 ~/.ssh/vps_id_rsa # CRUCIAL
 
       - name: Deploy to Hostinger VPS
         uses: appleboy/ssh-action@v1.0.0
