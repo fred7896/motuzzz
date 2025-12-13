@@ -88,10 +88,12 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
       - name: Write SSH Key to file
+        id: write_key # Ajout d'un ID pour référence
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_id_rsa
-          chmod 600 ~/.ssh/vps_id_rsa # CRUCIAL
+          KEY_FILE=${{ github.workspace }}/id_rsa_vps
+          echo "${{ secrets.VPS_SSH_KEY }}" > $KEY_FILE
+          chmod 600 $KEY_FILE
+          echo "KEY_PATH=$KEY_FILE" >> $GITHUB_OUTPUT # Rend le chemin disponible
 
       - name: Deploy to Hostinger VPS
         uses: appleboy/ssh-action@v1.0.0
@@ -101,7 +103,7 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
-          key_path: ~/.ssh/vps_id_rsa
+          key_path: ${{ steps.write_key.outputs.KEY_PATH }}
           port: ${{ secrets.VPS_PORT }}
           script: |
             # 1. Connexion à GHCR sur le VPS (Nécessite secrets.GHCR_PAT)
