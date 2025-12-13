@@ -16,7 +16,7 @@ COPY . .
 RUN npm run build
 
 # Production stage
-FROM node:18-alpine
+FROM node:18-alpine AS prod
 
 WORKDIR /app
 
@@ -32,3 +32,24 @@ COPY --from=builder /app/dist ./dist
 EXPOSE 3000
 
 CMD ["npm", "start"]
+
+
+FROM node:18-alpine AS dev
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install ALL dependencies (including devDependencies for TypeScript)
+RUN npm ci
+
+# Copy source code
+COPY . .
+
+# Build TypeScript
+RUN npm run build
+
+EXPOSE 3000
+
+CMD ["npm", "run", "dev"]
