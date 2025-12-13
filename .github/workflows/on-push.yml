@@ -130,7 +130,7 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
       - name: Clean old Backend images
-        uses: snok/container-retention-policy@v3
+        uses: snok/container-retention-policy@v3.0.0
         with:
           account: ${{ github.repository_owner }}
           token: ${{ secrets.GHCR_PAT }}
@@ -141,7 +141,7 @@ jobs:
           dry-run: false
 
       - name: Clean old Frontend images
-        uses: snok/container-retention-policy@v3
+        uses: snok/container-retention-policy@v3.0.0
         with:
           account: ${{ github.repository_owner }}
           token: ${{ secrets.GHCR_PAT }}
