@@ -134,7 +134,7 @@ jobs:
         env:
           PACKAGE_PATH: ${{ env.PACKAGE_NAME }}/${{ env.REGISTRY_ENV }}
         with:
-          token: ${{ secrets.PACKAGE_TOKEN }}
+          token: ${{ secrets.GHCR_PAT }}
           organization: lunmy
           keep: 3
           type: container
