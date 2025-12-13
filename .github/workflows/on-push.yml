@@ -27,10 +27,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Docker build backend
-        run: docker compose -f backend/docker-compose.prod.yml build --no-cache --tag "{{ env.PACKAGE_NAME }}/backend"
+        run: docker build -t "{{ env.PACKAGE_NAME }}/backend" ./backend
 
       - name: Docker build frontend
-        run: docker compose -f frontend/docker-compose.prod.yml build --no-cache --tag "{{ env.PACKAGE_NAME }}/frontend"
+        run: docker build -f ./frontend/Dockerfile.prod -t "{{ env.PACKAGE_NAME }}/frontend" ./frontend
 
       - name: Login to ghcr.io
         uses: docker/login-action@v2
@@ -39,9 +39,18 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Docker tag/push image
+      - name: Docker tag/push image backend
         env:
           REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}/backend
+        run: |
+          docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:latest
+          docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY_PATH_ENV }}:latest
+
+      - name: Docker tag/push image frontend
+        env:
+          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}/frontend
         run: |
           docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:latest
           docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
