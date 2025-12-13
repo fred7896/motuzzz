@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: motuzzz_frontend
+    expose:
+      - "5173"
+    environment:
+      VITE_API_URL: ${VITE_API_URL}
+      VITE_SOCKET_URL: ${VITE_SOCKET_URL}
+    restart: always
+    networks:
+      - motuzzz_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.motuzzz-app.rule=Host(`${FRONTEND_DOMAIN}`)"
+      - "traefik.http.routers.motuzzz-app.entrypoints=websecure"
+      - "traefik.http.routers.motuzzz-app.tls.certresolver=letsencrypt"
+      - "traefik.http.services.motuzzz-app.loadbalancer.server.port=5173"
+
+networks:
+  motuzzz_network:
+    external: true

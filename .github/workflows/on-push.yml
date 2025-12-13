@@ -1,0 +1,90 @@
+name: Deploy Backend to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+
+permissions:
+  contents: read
+  packages: write
+  attestations: write
+  id-token: write
+
+env:
+  REGISTRY: ghcr.io
+  REGISTRY_PATH: ghcr.io/${{ github.repository }}
+  PACKAGE_NAME: motuzzz
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Docker build backend
+        run: docker compose -f backend/docker-compose.prod.yml build --no-cache --tag "{{ env.PACKAGE_NAME }}/backend"
+
+      - name: Docker build frontend
+        run: docker compose -f frontend/docker-compose.prod.yml build --no-cache --tag "{{ env.PACKAGE_NAME }}/frontend"
+
+      - name: Login to ghcr.io
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker tag/push image
+        env:
+          REGISTRY_PATH_ENV: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}/backend
+        run: |
+          docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:latest
+          docker tag ${{ env.REGISTRY_PATH }}/${{ env.PACKAGE_NAME }} ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY_PATH_ENV }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY_PATH_ENV }}:latest
+
+  deploy:
+    needs: build
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Hostinger VPS
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            cd ${{ secrets.MOTUZZ_PATH }}
+
+            # Stop and remove existing containers
+            docker-compose down
+            
+            # Pull new images  
+            docker push ${{ env.REGISTRY_PATH_ENV }}:latest
+          
+            echo "Backend deployment completed successfully!"
+
+  Clean:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove old packages
+        uses: smartsquaregmbh/delete-old-packages@v0.5.0
+        env:
+          PACKAGE_PATH: ${{ env.PACKAGE_NAME }}/${{ env.REGISTRY_ENV }}
+        with:
+          token: ${{ secrets.PACKAGE_TOKEN }}
+          organization: syneido
+          keep: 3
+          type: container
+          names: |
+            ${{ env.PACKAGE_PATH }}/php-fpm
+            ${{ env.PACKAGE_PATH }}/nginx

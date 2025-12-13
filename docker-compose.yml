@@ -53,6 +53,12 @@ services:
       - mysql
       - redis
     restart: unless-stopped
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./words.js:/app/words.js
+      - ./imported_words.js:/app/imported_words.js
+    command: npm run dev
 
   frontend:
     build: ./frontend
