@@ -132,7 +132,7 @@ jobs:
       - name: Remove old packages
         uses: smartsquaregmbh/delete-old-packages@v0.8.1
         env:
-          PACKAGE_PATH: ${{ env.PACKAGE_NAME }}/${{ env.REGISTRY_ENV }}
+          PACKAGE_PATH: ${{ env.PACKAGE_NAME }}/${{ vars.REGISTRY_ENV }}
         with:
           token: ${{ secrets.GHCR_PAT }}
           organization: lunmy
