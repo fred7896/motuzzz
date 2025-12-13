@@ -130,11 +130,12 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
       - name: Remove old packages from GHCR
-        uses: snok/container-retention-action@v2
+        uses: snok/container-retention-policy@v3
         with:
+          account: ${{ github.repository_owner }}
           token: ${{ secrets.GHCR_PAT }}
-          package-name: ${{ env.PACKAGE_NAME }}
-          account-type: organization
-          keep-latest: 3
-          filter: ${{ vars.REGISTRY_ENV }}
+          image-names: backend, frontend
+          cut-off: 7d
+          keep-n-most-recent: 3
+          filter-tags: ${{ vars.REGISTRY_ENV }}*
           dry-run: false
