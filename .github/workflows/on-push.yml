@@ -126,21 +126,15 @@ jobs:
   clean:
     needs: deploy
     runs-on: ubuntu-latest
-    # Définir l'environnement pour accéder à vars.REGISTRY_ENV pour le nettoyage
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preproduction' }}
     steps:
-      - name: Remove old packages
-        uses: smartsquaregmbh/delete-old-packages@v0.5.0
-        env:
-          # Le chemin pour le nettoyage est le nom du package dans le registre
-          PACKAGE_PATH: ${{ env.PACKAGE_NAME }}
+      - name: Remove old packages from GHCR
+        uses: snok/container-retention-action@v2
         with:
-          token: ${{ secrets.PACKAGE_TOKEN }}
-          organization: syneido
-          keep: 3
-          type: container
-          names: |
-            # Les noms des images sont : motuzzz/backend et motuzzz/frontend
-            ${{ env.PACKAGE_NAME }}/backend
-            ${{ env.PACKAGE_NAME }}/frontend
+          token: ${{ secrets.GHCR_PAT }}
+          package-name: ${{ env.PACKAGE_NAME }}
+          account-type: organization
+          keep-latest: 3
+          filter: ${{ vars.REGISTRY_ENV }}
+          dry-run: false
