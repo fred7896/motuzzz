@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - staging
+      - feat/game
 
 permissions:
   contents: read
@@ -99,7 +100,7 @@ jobs:
         uses: appleboy/ssh-action@v1.0.0
         env:
           # Chemins de base pour le pull sur le VPS
-          REGISTRY_PULL_PATH: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}/${{ env.PACKAGE_NAME }}
+          REGISTRY_PULL_PATH: ${{ env.REGISTRY_PATH }}/${{ vars.REGISTRY_ENV }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}

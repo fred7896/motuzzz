@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 // API Configuration
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = window.APP_CONFIG.VITE_API_URL || 'http://localhost:3000';
 
 // Token storage keys
 const ACCESS_TOKEN_KEY = 'accessToken';

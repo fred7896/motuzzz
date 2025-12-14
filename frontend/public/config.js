@@ -1,0 +1,4 @@
+window.APP_CONFIG = {
+  VITE_API_URL: 'http://localhost:3000',
+  VITE_SOCKET_URL: 'http://localhost:3000',
+};

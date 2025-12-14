@@ -2,7 +2,7 @@ import { io, Socket } from 'socket.io-client';
 import { tokenStorage } from './api';
 
 // Socket URL configuration
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+const SOCKET_URL = window.APP_CONFIG.VITE_SOCKET_URL || 'http://localhost:3000';
 
 // Socket event types
 export enum SocketEvents {
