@@ -31,7 +31,7 @@ jobs:
 
       # 1. Build Backend (Tag: ghcr.io/<owner>/<repo>/backend:latest)
       - name: Docker build backend
-        run: docker build -t "${{ env.REGISTRY_PATH }}/backend:latest" ./backend
+        run: docker build -t "${{ env.REGISTRY_PATH }}/backend:latest" --target prod ./backend
 
       - name: Login to ghcr.io
         uses: docker/login-action@v2

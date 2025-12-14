@@ -61,3 +61,5 @@ frontend/build/
 # backend/dist/
 # backend/build/
 DEPLOYMENT.md
+
+backend/words.js
