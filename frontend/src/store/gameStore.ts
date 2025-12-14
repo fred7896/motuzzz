@@ -58,6 +58,9 @@ interface GameState {
     found: boolean;
   }>;
 
+  // Track correctly placed letters from previous attempts
+  correctLetters: Record<number, string>;
+
   // Loading & errors
   isLoading: boolean;
   error: string | null;
@@ -65,7 +68,7 @@ interface GameState {
   // Animation states
   isRevealing: boolean;
   revealingRow: number | null;
-  
+
   // Transition state
   isTransitioning: boolean;
 }
@@ -77,20 +80,20 @@ interface GameActions {
   setGame: (game: Game) => void;
   resetGame: () => void;
   endGame: (won: boolean) => void;
-  
+
   // Guessing
   addLetter: (letter: string) => void;
   removeLetter: () => void;
   submitGuess: () => Attempt | null;
   processGuessResult: (result: LetterResult[]) => void;
-  
+
   // Grid & keyboard
   updateGrid: (grid: GridState) => void;
   updateKeyboard: (letter: string, state: KeyState) => void;
-  
+
   // Animation
   setRevealing: (revealing: boolean, row?: number) => void;
-  
+
   // Multi-word management
   saveCurrentWordToHistory: (found: boolean) => void;
   clearHistory: () => void;
@@ -99,7 +102,7 @@ interface GameActions {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   clearError: () => void;
-  
+
   // Transition
   setTransitioning: (transitioning: boolean) => void;
 }
@@ -165,6 +168,7 @@ const initialState: GameState = {
   totalWords: 1,
   currentWordIndex: 0,
   previousWordsHistory: [],
+  correctLetters: {},
   isLoading: false,
   error: null,
   isRevealing: false,
@@ -189,7 +193,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
     // Preserve totalWords and wordsFound if already set (for multi-word games)
     const { totalWords, wordsFound, currentWordIndex, previousWordsHistory } = get();
-    
+
     set({
       ...initialState,
       mode,
@@ -258,15 +262,23 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Add a letter to current guess
    */
   addLetter: (letter: string) => {
-    const { grid, currentGuess, isGameOver, isRevealing, wordLength } = get();
+    const { grid, currentGuess, isGameOver, isRevealing, wordLength, firstLetter } = get();
+    console.log(currentGuess.length, wordLength)
 
     if (isGameOver || isRevealing) return;
     if (currentGuess.length >= wordLength) return;
-    
-    const newGuess = currentGuess + letter.toUpperCase();
+
     const { currentRow, currentTile } = grid;
-    
-    // Update grid
+
+    // Check if we're trying to modify the first letter when it's locked
+    if (currentTile === 0 && firstLetter && grid.rows[currentRow].tiles[0].letter === firstLetter) {
+      // Cannot modify the first letter if it's pre-filled
+      return;
+    }
+
+    const newGuess = currentGuess + letter.toUpperCase();
+
+    // Update grid - allow overwriting any letter except the locked first letter
     const newGrid = { ...grid };
     newGrid.rows = [...grid.rows];
     newGrid.rows[currentRow] = {
@@ -277,8 +289,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           : tile
       ),
     };
+
+    // Always advance to next position sequentially
     newGrid.currentTile = currentTile + 1;
-    
+
     set({
       currentGuess: newGuess,
       grid: newGrid,
@@ -289,15 +303,21 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Remove last letter from current guess
    */
   removeLetter: () => {
-    const { grid, currentGuess, isGameOver, isRevealing } = get();
-    
+    const { grid, currentGuess, isGameOver, isRevealing, firstLetter } = get();
+
     if (isGameOver || isRevealing) return;
     if (currentGuess.length === 0) return;
-    
-    const newGuess = currentGuess.slice(0, -1);
+
     const { currentRow, currentTile } = grid;
-    
-    // Update grid
+
+    // Check if we're trying to remove the first letter when it's locked
+    if (currentTile - 1 === 0 && firstLetter && grid.rows[currentRow].tiles[0].letter === firstLetter) {
+      return;
+    }
+
+    const newGuess = currentGuess.slice(0, -1);
+
+    // Update grid - simple sequential removal
     const newGrid = { ...grid };
     newGrid.rows = [...grid.rows];
     newGrid.rows[currentRow] = {
@@ -309,7 +329,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       ),
     };
     newGrid.currentTile = currentTile - 1;
-    
+
     set({
       currentGuess: newGuess,
       grid: newGrid,
@@ -324,14 +344,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
     if (isGameOver || isRevealing) return null;
     if (currentGuess.length !== wordLength) return null;
-    
+
     // Create attempt object (result will be filled by server)
     const attempt: Attempt = {
       word: currentGuess,
       result: [],
       timestamp: new Date().toISOString(),
     };
-    
+
     // Mark row as submitted
     const newGrid = { ...grid };
     newGrid.rows = [...grid.rows];
@@ -339,14 +359,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       ...grid.rows[grid.currentRow],
       submitted: true,
     };
-    
+
     set({
       grid: newGrid,
       attempts: [...attempts, attempt],
       isRevealing: true,
       revealingRow: grid.currentRow,
     });
-    
+
     return attempt;
   },
 
@@ -354,9 +374,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Process guess result from server
    */
   processGuessResult: (result: LetterResult[]) => {
-    const { grid, keyboard, attempts } = get();
+    const { grid, keyboard, attempts, wordLength, firstLetter } = get();
     const currentRow = grid.currentRow;
-    
+
     // Update grid with results
     const newGrid = { ...grid };
     newGrid.rows = [...grid.rows];
@@ -368,13 +388,58 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         isAnimating: true,
       })),
     };
-    newGrid.currentRow = currentRow + 1;
-    newGrid.currentTile = 0;
-    
+
+    // Collect all correctly placed letters from all previous attempts
+    const correctLetters: Record<number, string> = {};
+
+    // Check current attempt for correct letters
+    result.forEach(({ letter, state, position }) => {
+      if (state === 'correct') {
+        correctLetters[position] = letter;
+      }
+    });
+
+    // Check previous attempts for correct letters
+    grid.rows.forEach((row, rowIndex) => {
+      if (rowIndex < currentRow && row.submitted) {
+        row.tiles.forEach((tile, tileIndex) => {
+          if (tile.state === 'correct' && tile.letter) {
+            correctLetters[tileIndex] = tile.letter;
+          }
+        });
+      }
+    });
+
+    // Pre-fill the next row with correct letters from previous attempts
+    const nextRow = currentRow + 1;
+    if (nextRow < newGrid.rows.length) {
+      const nextRowTiles = newGrid.rows[nextRow].tiles.map((tile, tileIndex) => {
+        // If this position has a correct letter from previous attempts, pre-fill it
+        if (correctLetters[tileIndex]) {
+          return {
+            letter: correctLetters[tileIndex],
+            state: 'empty' as TileState,  // Use 'empty' to allow modification
+            isAnimating: false,
+          };
+        }
+        return tile;
+      });
+
+      newGrid.rows[nextRow] = {
+        ...newGrid.rows[nextRow],
+        tiles: nextRowTiles,
+      };
+    }
+
+    newGrid.currentRow = nextRow;
+
+    // Always start at position 1 if first letter exists
+    newGrid.currentTile = firstLetter ? 1 : 0;
+
     // Update keyboard
     const newKeyboard = { ...keyboard };
     newKeyboard.keys = { ...keyboard.keys };
-    
+
     result.forEach(({ letter, state }) => {
       const currentState = newKeyboard.keys[letter];
       // Only update if new state is "better" (correct > present > absent > unused)
@@ -386,7 +451,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         newKeyboard.keys[letter] = state as KeyState;
       }
     });
-    
+
     // Update last attempt with result
     const newAttempts = [...attempts];
     if (newAttempts.length > 0) {
@@ -395,17 +460,31 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         result,
       };
     }
-    
+
+    // Build current guess - only include letters up to current tile position
+    // Don't include pre-filled letters that come after the current cursor position
+    let newCurrentGuess = '';
+    if (nextRow < newGrid.rows.length) {
+      // Only include letters from position 0 to currentTile-1
+      // This ensures we don't count pre-filled letters that the user hasn't typed yet
+      for (let i = 0; i < newGrid.currentTile; i++) {
+        const tile = newGrid.rows[nextRow].tiles[i];
+        if (tile.letter) {
+          newCurrentGuess += tile.letter;
+        }
+      }
+    }
+
     // Check for win
     const isWin = result.every((r) => r.state === 'correct');
     const { maxAttempts } = get();
-    const isLoss = !isWin && newGrid.currentRow >= maxAttempts;
-    
+    const isLoss = !isWin && nextRow >= maxAttempts;
+
     set({
       grid: newGrid,
       keyboard: newKeyboard,
       attempts: newAttempts,
-      currentGuess: '',
+      currentGuess: newCurrentGuess,
       isRevealing: false,
       revealingRow: null,
       isGameOver: isWin || isLoss,
@@ -512,7 +591,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   clearHistory: () => {
     set({ previousWordsHistory: [] });
   },
-  
+
   /**
    * Set transitioning state
    */

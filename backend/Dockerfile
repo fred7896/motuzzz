@@ -32,7 +32,7 @@ COPY --from=builder /app/dist ./dist
 # Copy entrypoint script
 COPY entrypoint.sh /app/entrypoint.sh
 # Copy words.js from the root of the project
-COPY ../words.js ./
+COPY words.js ./
 RUN chmod +x /app/entrypoint.sh
 
 EXPOSE 3000
