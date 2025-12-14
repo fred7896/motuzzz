@@ -29,9 +29,15 @@ RUN npm ci --only=production
 # Copy compiled JavaScript from builder stage
 COPY --from=builder /app/dist ./dist
 
+# Copy entrypoint script
+COPY entrypoint.sh /app/entrypoint.sh
+# Copy words.js from the root of the project
+COPY ../words.js ./
+RUN chmod +x /app/entrypoint.sh
+
 EXPOSE 3000
 
-CMD ["npm", "start"]
+ENTRYPOINT ["/app/entrypoint.sh"]
 
 
 FROM node:18-alpine AS dev
