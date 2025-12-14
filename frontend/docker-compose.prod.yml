@@ -6,6 +6,8 @@ services:
       context: .
       dockerfile: Dockerfile.prod
     container_name: motuzzz_frontend
+    ports:
+      - "5173:5173"
     expose:
       - "5173"
     environment:

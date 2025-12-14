@@ -111,13 +111,13 @@ jobs:
             echo "${{ secrets.GHCR_PAT }}" | docker login ${{ env.REGISTRY }} -u ${{ github.repository_owner }} --password-stdin
 
             cd ${{ secrets.MOTUZZ_PATH }}
-
-            # 2. Stop and remove existing containers
-            docker-compose down
             
-            # 3. Pull new images
+            # 2. Pull new images
             docker pull ${{ env.REGISTRY_PULL_PATH }}/backend:latest
             docker pull ${{ env.REGISTRY_PULL_PATH }}/frontend:latest
+            
+            # 3. Stop and remove existing containers
+            docker-compose down
             
             # 4. Démarrer les nouveaux conteneurs (CRUCIAL)
             docker-compose up -d --remove-orphans

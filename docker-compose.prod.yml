@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: wordle_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: wordle_multiplayer
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    container_name: wordle_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/lunmy/motuzzz/staging/backend:latest
+    container_name: wordle_backend
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: app
+      DB_PASSWORD: app
+      DB_DATABASE: wordle_multiplayer
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NODE_ENV: development
+      CORS_ORIGIN: http://localhost:5173
+      JWT_SECRET: your-secret-key-change-in-production
+      JWT_REFRESH_SECRET: your-refresh-secret-key
+      JWT_EXPIRE: 15m
+      JWT_REFRESH_EXPIRE: 7d
+      SMTP_HOST: smtp-relay.brevo.com
+      SMTP_PORT: 587
+      SMTP_USER: 9d9fee001@smtp-brevo.com
+      SMTP_PASS: GxWHBDs5aSUZAgE8
+      SMTP_FROM: noreply@villanumerique.fr
+      FRONTEND_URL: http://localhost:5173
+    depends_on:
+      - mysql
+      - redis
+    restart: unless-stopped
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./words.js:/app/words.js
+      - ./imported_words.js:/app/imported_words.js
+    command: npm run dev
+
+  frontend:
+    image: ghcr.io/lunmy/motuzzz/staging/frontend:latest
+    container_name: wordle_frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000
+      VITE_SOCKET_URL: http://localhost:3000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  redis_data:
