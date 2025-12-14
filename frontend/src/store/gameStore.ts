@@ -263,7 +263,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    */
   addLetter: (letter: string) => {
     const { grid, currentGuess, isGameOver, isRevealing, wordLength, firstLetter } = get();
-    console.log(currentGuess.length, wordLength)
 
     if (isGameOver || isRevealing) return;
     if (currentGuess.length >= wordLength) return;
