@@ -374,7 +374,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
    * Process guess result from server
    */
   processGuessResult: (result: LetterResult[]) => {
-    const { grid, keyboard, attempts, wordLength, firstLetter } = get();
+    const { grid, keyboard, attempts, firstLetter } = get();
     const currentRow = grid.currentRow;
 
     // Update grid with results
