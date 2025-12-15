@@ -26,10 +26,12 @@
         font-weight: @font-weight-bold;
         text-transform: uppercase;
         backface-visibility: hidden;
-        border: 2px solid @tile-border-empty;
+        border: 5px solid @tile-border-empty;
+        border-radius: @radius-lg;
         box-sizing: border-box;
         user-select: none;
         transition: border-color @transition-fast;
+        box-shadow: @shadow-md;
 
         .mobile({
       font-size: @font-size-xl;

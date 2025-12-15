@@ -26,14 +26,16 @@ body {
     font-size: @font-size-base;
     line-height: @line-height-normal;
     color: @text-primary;
-    background-color: @bg-primary;
+    background: linear-gradient(160deg, @bg-primary 0%, @bg-secondary 40%, @bg-tertiary 100%);
+    background-attachment: fixed;
     min-height: 100vh;
     overflow-x: hidden;
 
     // Dark mode
     .dark-mode({
     color: @text-dark-primary;
-    background-color: @bg-dark-primary;
+    background: linear-gradient(160deg, @bg-dark-primary 0%, @bg-dark-secondary 40%, @bg-dark-tertiary 100%);
+    background-attachment: fixed;
   });
 }
 
